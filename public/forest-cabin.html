@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>林深见鹿 · 暮色木屋 | Cinematic Forest Cabin</title>
+<style>
+  :root {
+    --ink: #f2e8d8;
+    --ink-dim: rgba(242,232,216,.65);
+    --gold: #ffb877;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#080b0a; }
+  body {
+    font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  body:active { cursor: grabbing; }
+  #app { position:fixed; inset:0; z-index:1; }
+  canvas { display:block; width:100%; height:100%; }
+
+  /* 电影级动态胶片噪点 (SVG 湍流滤镜模拟 35mm 胶片颗粒) */
+  #film-grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.55'/></svg>");
+    opacity: 0.055; mix-blend-mode: overlay;
+    animation: grainJitter 1.2s steps(3) infinite;
+  }
+  @keyframes grainJitter {
+    0%   { transform: translate3d(0, 0, 0); }
+    33%  { transform: translate3d(-1.5%, 1%, 0); }
+    66%  { transform: translate3d(1%, -1.5%, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+
+  /* 电影暗角与色彩晕染 */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background:
+      radial-gradient(120% 95% at 50% 46%, rgba(0,0,0,0) 45%, rgba(6,9,8,0.45) 80%, rgba(4,6,5,0.85) 100%),
+      linear-gradient(to bottom, rgba(8,12,14,0.35) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(6,10,8,0.55) 100%);
+  }
+
+  /* 优雅标题排版 */
+  .title-block {
+    position: absolute; left: clamp(24px, 4vw, 56px); bottom: clamp(26px, 6vh, 60px);
+    z-index: 10; pointer-events: none;
+    text-shadow: 0 2px 24px rgba(0,0,0,0.85);
+  }
+  .title-block .kicker {
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 10px; letter-spacing: 0.42em; text-transform: uppercase;
+    color: rgba(255, 214, 170, 0.75); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .title-block .kicker::before {
+    content: ""; width: 32px; height: 1px; background: linear-gradient(90deg, rgba(255,205,150,0.85), rgba(255,205,150,0));
+  }
+  .title-block h1 {
+    font-size: clamp(28px, 4.4vw, 50px); font-weight: 400; letter-spacing: 0.16em;
+    line-height: 1.1; color: #fbf3e4;
+  }
+  .title-block p {
+    margin-top: 12px; font-size: clamp(11px, 1.1vw, 13.5px); letter-spacing: 0.22em;
+    color: var(--ink-dim); font-weight: 400;
+  }
+
+  /* 底部控制药丸按钮 */
+  .panel {
+    position: absolute; right: clamp(16px, 2.5vw, 36px); bottom: clamp(22px, 5vh, 48px);
+    z-index: 10; display: flex; align-items: center; gap: 10px;
+  }
+  .btn {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    appearance: none; border: 1px solid rgba(240, 224, 200, 0.22);
+    background: rgba(18, 22, 19, 0.42);
+    backdrop-filter: blur(12px) saturate(1.15);
+    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+    color: rgba(244, 234, 218, 0.75); font-size: 11px; letter-spacing: 0.16em;
+    padding: 8px 15px; border-radius: 999px; cursor: pointer;
+    transition: all 0.3s ease; white-space: nowrap;
+  }
+  .btn:hover {
+    color: #fff4e4; border-color: rgba(255, 196, 140, 0.5); background: rgba(36, 44, 38, 0.55);
+  }
+  .btn .dot {
+    display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3); margin-right: 8px; vertical-align: middle;
+    transition: all 0.3s ease;
+  }
+  .btn.on .dot {
+    background: var(--gold); box-shadow: 0 0 10px rgba(255, 170, 100, 0.95);
+  }
+  .btn.on { color: #ffe6c9; border-color: rgba(255, 186, 120, 0.45); }
+
+  .hint {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    z-index: 10; pointer-events: none;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 10px; letter-spacing: 0.26em; color: rgba(255, 255, 255, 0.28);
+    white-space: nowrap;
+  }
+
+  /* 加载遮罩 */
+  #loader {
+    position: fixed; inset: 0; z-index: 30; background: #07090a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; transition: opacity 1.2s ease, visibility 1.2s ease;
+  }
+  #loader.done { opacity: 0; visibility: hidden; }
+  #loader .l-title { font-size: 16px; letter-spacing: 0.5em; color: rgba(246,236,220,0.85); padding-left: 0.5em; }
+  #loader .l-bar { width: 140px; height: 1px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  #loader .l-bar i {
+    display: block; height: 100%; width: 40%; background: linear-gradient(90deg, rgba(255,190,130,0), #ffc48a);
+    animation: barSweep 1.2s ease-in-out infinite;
+  }
+  @keyframes barSweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+  #loader .l-sub { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 9px; letter-spacing: 0.3em; color: rgba(255,255,255,0.3); }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+  <div id="app"></div>
+  <div id="film-grain"></div>
+  <div id="vignette"></div>
+
+  <div class="title-block">
+    <div class="kicker">GOLDEN HOUR &nbsp;·&nbsp; DEEP FOREST</div>
+    <h1>林深见鹿</h1>
+    <p>暮色落在冷杉与白桦林梢，炊烟袅袅升起。</p>
+  </div>
+
+  <div class="panel">
+    <button class="btn on" id="btn-orbit"><span class="dot"></span>自动环绕</button>
+    <button class="btn" id="btn-sound"><span class="dot"></span>林间白噪音</button>
+  </div>
+
+  <div class="hint">拖拽平滑运镜 &nbsp;·&nbsp; 滚轮缩放景深</div>
+
+  <div id="loader">
+    <div class="l-title">林 深 见 鹿</div>
+    <div class="l-bar"><i></i></div>
+    <div class="l-sub">正在生长白桦与冷杉林群落...</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // =========================================================================
+    // 0. 数学与分形噪点工具 (Math, PRNG & FBM Noise)
+    // =========================================================================
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    function smoothstep(e0, e1, x) {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const R = mulberry32(20261018);
+    const rr = (a, b) => a + (b - a) * R();
+    const ri = (a, b) => Math.floor(rr(a, b + 1));
+
+    function valueNoise(seed, n) {
+      const rnd = mulberry32(seed);
+      const g = new Float32Array(n * n);
+      for (let i = 0; i < n * n; i++) g[i] = rnd();
+      return (x, y) => {
+        x = ((x % 1) + 1) % 1 * n;
+        y = ((y % 1) + 1) % 1 * n;
+        const x0 = Math.floor(x), y0 = Math.floor(y);
+        const fx = smoothstep(0, 1, x - x0), fy = smoothstep(0, 1, y - y0);
+        const at = (xx, yy) => g[((yy % n) + n) % n * n + ((xx % n) + n) % n];
+        const a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1);
+        return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+      };
+    }
+
+    function fbm(seed, oct = 4) {
+      const ns = [];
+      for (let o = 0; o < oct; o++) ns.push(valueNoise(seed + o * 7919, 4 << o));
+      return (x, y) => {
+        let v = 0, amp = 0.5, tot = 0;
+        for (let o = 0; o < oct; o++) {
+          v += ns[o](x, y) * amp;
+          tot += amp;
+          amp *= 0.5;
+        }
+        return v / tot;
+      };
+    }
+
+    function mkCanvas(size) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      return [c, c.getContext('2d')];
+    }
+
+    // =========================================================================
+    // 1. 核心关键突破：从高度图动态生成真实法线贴图 (Normal Map Generator)
+    // =========================================================================
+    function normalFromCanvas(src, strength = 2.4) {
+      const S = src.width;
+      const sctx = src.getContext('2d');
+      const srcData = sctx.getImageData(0, 0, S, S).data;
+      const [c, ctx] = mkCanvas(S);
+      const img = ctx.createImageData(S, S);
+
+      const H = (x, y) => {
+        x = (x + S) % S; y = (y + S) % S;
+        const i = (y * S + x) * 4;
+        return (srcData[i] * 0.3 + srcData[i + 1] * 0.59 + srcData[i + 2] * 0.11) / 255;
+      };
+
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const dx = (H(x + 1, y) - H(x - 1, y)) * strength;
+          const dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+          const nx = -dx, ny = -dy, nz = 1.0;
+          const len = Math.hypot(nx, ny, nz);
+          const i = (y * S + x) * 4;
+          img.data[i]     = (nx / len * 0.5 + 0.5) * 255;
+          img.data[i + 1] = (ny / len * 0.5 + 0.5) * 255;
+          img.data[i + 2] = (nz / len * 0.5 + 0.5) * 255;
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      return t;
+    }
+
+    // =========================================================================
+    // 2. 程序化质感纹理库 (Wood, Bark, Birch, Roof Shingles, Stone & Grass)
+    // =========================================================================
+    function grassTexture() {
+      const S = 512;
+      const [c, ctx] = mkCanvas(S);
+      ctx.fillStyle = '#b6bd9f'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 400; i++) {
+        const px = Math.random() * S, py = Math.random() * S, r = 10 + Math.random() * 45;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        const v = Math.random();
+        g.addColorStop(0, `rgba(${(140+v*70)|0},${(150+v*65)|0},${(115+v*55)|0},${0.12+v*0.18})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4800; i++) {
+        const px = Math.random() * S, py = Math.random() * S;
+        const len = 3 + Math.random() * 6.5;
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+        const l = 0.3 + Math.random() * 0.6;
+        ctx.strokeStyle = `rgba(${(88+l*120)|0},${(100+l*130)|0},${(58+l*110)|0},${0.18+Math.random()*0.3})`;
+        ctx.lineWidth = 0.7 + Math.random() * 0.8;
+        ctx.beginPath(); ctx.moveTo(px, py);
+        ctx.lineTo(px + Math.cos(ang) * len, py + Math.sin(ang) * len); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function barkTexture(dark = false) {
+      const S = 512;
+      const [c, ctx] = mkCanvas(S);
+      ctx.fillStyle = dark ? '#342921' : '#614b3a'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * S, w = 1 + Math.random() * 6;
+        const v = Math.random();
+        ctx.fillStyle = `rgba(${(36+v*60)|0},${(28+v*50)|0},${(20+v*40)|0},${0.12+v*0.28})`;
+        ctx.fillRect(x, 0, w, S);
+      }
+      for (let i = 0; i < 180; i++) {
+        const x = Math.random() * S;
+        ctx.strokeStyle = `rgba(20, 15, 10, ${0.2+Math.random()*0.38})`;
+        ctx.lineWidth = 0.6 + Math.random() * 2.0;
+        ctx.beginPath();
+        let y = -10, xx = x;
+        ctx.moveTo(xx, y);
+        while (y < S + 10) {
+          y += 12 + Math.random() * 24;
+          xx += (Math.random() - 0.5) * 7;
+          ctx.lineTo(xx, y);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function birchTexture() {
+      const S = 512;
+      const [c, ctx] = mkCanvas(S);
+      ctx.fillStyle = '#e5e1d5'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 180; i++) {
+        const px = Math.random() * S, py = Math.random() * S, r = 6 + Math.random() * 32;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        const v = Math.random();
+        g.addColorStop(0, `rgba(${(220-v*35)|0},${(218-v*38)|0},${(206-v*42)|0},0.5)`);
+        g.addColorStop(1, 'rgba(200,196,182,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 140; i++) {
+        const px = Math.random() * S, py = Math.random() * S;
+        const w = 6 + Math.random() * 48, h = 1.5 + Math.random() * 7;
+        ctx.fillStyle = `rgba(${(30+Math.random()*36)|0},${(26+Math.random()*30)|0},${(22+Math.random()*26)|0},${0.55+Math.random()*0.4})`;
+        ctx.beginPath();
+        ctx.ellipse(px, py, w / 2, h / 2, (Math.random() - 0.5) * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function plankTexture(opts = {}) {
+      const S = 512;
+      const boards = opts.boards || 6;
+      const [c, ctx] = mkCanvas(S);
+      ctx.fillStyle = opts.base || '#7e5f40'; ctx.fillRect(0, 0, S, S);
+      const h = S / boards;
+      for (let b = 0; b < boards; b++) {
+        const y = b * h;
+        const tone = 0.82 + Math.random() * 0.32;
+        ctx.fillStyle = `rgb(${(128*tone)|0},${(96*tone)|0},${(66*tone)|0})`;
+        ctx.fillRect(0, y + 1, S, h - 2);
+        for (let i = 0; i < 40; i++) {
+          const yy = y + 3 + Math.random() * (h - 6);
+          ctx.strokeStyle = `rgba(50,34,22,${0.08+Math.random()*0.2})`;
+          ctx.lineWidth = 0.6 + Math.random() * 1.5;
+          ctx.beginPath(); ctx.moveTo(0, yy);
+          for (let x = 0; x <= S; x += 32) {
+            ctx.lineTo(x, yy + Math.sin(x * 0.03 + i) * 1.5 + (Math.random() - 0.5) * 1.2);
+          }
+          ctx.stroke();
+        }
+        const gd = ctx.createLinearGradient(0, y, 0, y + h);
+        gd.addColorStop(0, 'rgba(0,0,0,0.4)');
+        gd.addColorStop(0.12, 'rgba(0,0,0,0)');
+        gd.addColorStop(0.88, 'rgba(0,0,0,0)');
+        gd.addColorStop(1, 'rgba(0,0,0,0.48)');
+        ctx.fillStyle = gd; ctx.fillRect(0, y, S, h);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function stoneTexture() {
+      const S = 512;
+      const [c, ctx] = mkCanvas(S);
+      ctx.fillStyle = '#373430'; ctx.fillRect(0, 0, S, S);
+      const cells = 7, cw = S / cells;
+      for (let gy = 0; gy < cells; gy++) {
+        for (let gx = 0; gx < cells; gx++) {
+          const cx = gx * cw + cw * 0.5 + (Math.random() - 0.5) * cw * 0.3;
+          const cy = gy * cw + cw * 0.5 + (Math.random() - 0.5) * cw * 0.3;
+          const rw = cw * (0.35 + Math.random() * 0.12);
+          const rh = cw * (0.30 + Math.random() * 0.14);
+          const verts = 7 + ri(0, 3), pts = [];
+          for (let i = 0; i < verts; i++) {
+            const a = i / verts * Math.PI * 2;
+            const rad = 0.8 + Math.random() * 0.32;
+            pts.push([cx + Math.cos(a) * rw * rad, cy + Math.sin(a) * rh * rad]);
+          }
+          const tone = 0.75 + Math.random() * 0.45;
+          ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.closePath();
+          const gg = ctx.createLinearGradient(cx - rw, cy - rh, cx + rw, cy + rh);
+          gg.addColorStop(0, `rgba(${(115*tone)|0},${(110*tone)|0},${(100*tone)|0},1)`);
+          gg.addColorStop(1, `rgba(${(70*tone)|0},${(68*tone)|0},${(60*tone)|0},1)`);
+          ctx.fillStyle = gg; ctx.fill();
+          ctx.strokeStyle = 'rgba(22,20,18,0.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    const TEX = {
+      grass: grassTexture(),
+      bark: barkTexture(),
+      barkDark: barkTexture(true),
+      birch: birchTexture(),
+      wood: plankTexture({ boards: 5, base: '#7e5f40' }),
+      roof: plankTexture({ boards: 8, base: '#634b38' }),
+      stone: stoneTexture()
+    };
+    TEX.grassN = normalFromCanvas(TEX.grass.image, 2.5);
+    TEX.barkN  = normalFromCanvas(TEX.bark.image, 3.0);
+    TEX.woodN  = normalFromCanvas(TEX.wood.image, 2.2);
+    TEX.stoneN = normalFromCanvas(TEX.stone.image, 3.4);
+
+    // =========================================================================
+    // 3. 渲染管线、场景、相机与后期通道 (Composer + UnrealBloom)
+    // =========================================================================
+    const app = document.getElementById('app');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    app.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const FOG_COLOR = new THREE.Color(0xb2afa0);
+    scene.fog = new THREE.FogExp2(FOG_COLOR.getHex(), 0.015);
+    scene.background = new THREE.Color(0x8fa0a2);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 900);
+    camera.position.set(8.6, 3.2, 11.8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0.1, 2.1, 0.3);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 5.0;
+    controls.maxDistance = 18.0;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.22;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.35, 0.45, 0.82
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // =========================================================================
+    // 4. 电影级五光源矩阵 (5-Light Cinematic Rig)
+    // =========================================================================
+    const SUN_DIR = new THREE.Vector3(0.35, 0.28, -0.88).normalize();
+
+    const sun = new THREE.DirectionalLight(0xffc79a, 3.8);
+    sun.position.copy(SUN_DIR).multiplyScalar(75);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 20;
+    sun.shadow.camera.far = 160;
+    sun.shadow.camera.left = -25;
+    sun.shadow.camera.right = 25;
+    sun.shadow.camera.top = 25;
+    sun.shadow.camera.bottom = -25;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.radius = 2.2;
+    scene.add(sun);
+    scene.add(sun.target);
+    sun.target.position.set(0, 1.5, 0);
+
+    const hemi = new THREE.HemisphereLight(0x9dbbd0, 0x3a3324, 1.05);
+    scene.add(hemi);
+
+    const fillLight = new THREE.DirectionalLight(0x9fc0d8, 0.55);
+    fillLight.position.set(10, 8, 15);
+    scene.add(fillLight);
+
+    const bounceLight = new THREE.DirectionalLight(0xffb98a, 1.1);
+    bounceLight.position.set(5, 2.0, 16);
+    scene.add(bounceLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffd6a8, 0.55);
+    rimLight.position.set(-6, 5, -16);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 5. 自定义落日晚霞天空 (Sunset Shader)
+    // =========================================================================
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(450, 40, 24),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: {
+          uTop:     { value: new THREE.Color(0x283e54) },
+          uMid:     { value: new THREE.Color(0x7694a1) },
+          uHorizon: { value: new THREE.Color(0xefbe94) },
+          uSunCol:  { value: new THREE.Color(0xffd59e) },
+          uSunDir:  { value: SUN_DIR.clone() }
+        },
+        vertexShader: `
+          varying vec3 vDir;
+          void main(){
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vDir;
+          uniform vec3 uTop, uMid, uHorizon, uSunCol, uSunDir;
+          void main(){
+            float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 col = mix(uHorizon, uMid, smoothstep(0.48, 0.68, h));
+            col = mix(col, uTop, smoothstep(0.64, 0.98, h));
+            float sd = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
+            col += uSunCol * pow(sd, 6.0) * 0.55 * (1.0 - smoothstep(0.45, 0.72, h));
+            col += uSunCol * pow(sd, 180.0) * 2.2;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
+    );
+    scene.add(sky);
+
+    // =========================================================================
+    // 6. GPU 顶点微风驱动 (GPU Wind Sway)
+    // =========================================================================
+    const windTime = { value: 0 };
+    function applyWind(mat, amp = 0.05, freq = 0.85, refH = 4.0) {
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindTime = windTime;
+        shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           float wSeed = 0.0;
+           #ifdef USE_INSTANCING
+             wSeed = instanceMatrix[3].x * 0.4 + instanceMatrix[3].z * 0.3;
+           #endif
+           float wAmt = smoothstep(0.0, ${refH.toFixed(3)}, position.y);
+           float wT = uWindTime * ${freq.toFixed(3)} + wSeed;
+           transformed.x += sin(wT) * ${amp.toFixed(4)} * wAmt;
+           transformed.z += cos(wT * 0.85 + 1.2) * ${(amp*0.75).toFixed(4)} * wAmt;
+          `
+        );
+      };
+    }
+
+    // =========================================================================
+    // 7. 起伏地貌与林间小路 (Terrain)
+    // =========================================================================
+    const nH1 = fbm(4211, 4);
+    const nH2 = fbm(9137, 3);
+    const nC1 = fbm(7781, 3);
+
+    const PATH_CURVE = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(3.8, 0, 20.0),
+      new THREE.Vector3(2.8, 0, 15.0),
+      new THREE.Vector3(1.6, 0, 10.5),
+      new THREE.Vector3(0.7, 0, 7.2),
+      new THREE.Vector3(0.3, 0, 5.0)
+    ]);
+    const PATH_PTS = PATH_CURVE.getPoints(120);
+
+    function distToPath(x, z) {
+      let best = 1e9;
+      for (let i = 0; i < PATH_PTS.length; i++) {
+        const p = PATH_PTS[i];
+        const d = (x - p.x) * (x - p.x) + (z - p.z) * (z - p.z);
+        if (d < best) best = d;
+      }
+      return Math.sqrt(best);
+    }
+
+    function groundHeight(x, z) {
+      const base = (nH1(x * 0.0125 + 0.3, z * 0.0125 + 0.7) - 0.5) * 7.2
+                 + (nH2(x * 0.045, z * 0.045) - 0.5) * 1.5;
+      const d = Math.hypot(x, z * 1.05);
+      const flat = smoothstep(6.0, 14.0, d);
+      let y = base * flat;
+      const dp = distToPath(x, z);
+      y -= (1 - smoothstep(0.0, 2.4, dp)) * 0.06;
+      return y;
+    }
+
+    const groundGeo = new THREE.PlaneGeometry(220, 220, 260, 260);
+    groundGeo.rotateX(-Math.PI / 2);
+    {
+      const pos = groundGeo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const cA = new THREE.Color(0x526f35);
+      const cB = new THREE.Color(0x2b4221);
+      const cD = new THREE.Color(0x998060);
+      const tmp = new THREE.Color();
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        const y = groundHeight(x, z);
+        pos.setY(i, y);
+
+        const n1 = nC1(x * 0.07, z * 0.07);
+        tmp.copy(cA).lerp(cB, clamp(n1 * 1.5 - 0.15, 0, 1));
+
+        const dp = distToPath(x, z);
+        const t = 1 - smoothstep(1.0, 2.2, dp);
+        if (t > 0.001) tmp.lerp(cD, t * 0.95);
+
+        colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+      }
+      groundGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      groundGeo.computeVertexNormals();
+    }
+
+    TEX.grass.repeat.set(56, 56);
+    TEX.grassN.repeat.set(56, 56);
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: TEX.grass,
+      normalMap: TEX.grassN,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // =========================================================================
+    // 8. 植被生态：实体草叶 (Instanced Grass)
+    // =========================================================================
+    const grassBladeGeo = new THREE.ConeGeometry(0.045, 0.46, 3);
+    grassBladeGeo.translate(0, 0.23, 0);
+    const grassBladeMat = new THREE.MeshStandardMaterial({
+      color: 0x3d5a28,
+      roughness: 0.9,
+      flatShading: true
+    });
+    applyWind(grassBladeMat, 0.065, 1.2, 0.45);
+
+    const grassCount = 3800;
+    const grassInstanced = new THREE.InstancedMesh(grassBladeGeo, grassBladeMat, grassCount);
+    grassInstanced.receiveShadow = true;
+    const dummy = new THREE.Object3D();
+
+    let gIdx = 0;
+    for (let i = 0; i < grassCount * 1.5 && gIdx < grassCount; i++) {
+      const angle = R() * Math.PI * 2;
+      const r = 3.8 + Math.pow(R(), 0.7) * 26;
+      const gx = Math.cos(angle) * r;
+      const gz = Math.sin(angle) * r;
+      const gy = groundHeight(gx, gz);
+
+      if (Math.abs(gx) < 4.2 && Math.abs(gz) < 4.2) continue;
+      if (distToPath(gx, gz) < 1.0) continue;
+
+      const s = 0.7 + R() * 0.8;
+      dummy.position.set(gx, gy, gz);
+      dummy.scale.set(s, s, s);
+      dummy.rotation.set(0, R() * Math.PI, 0);
+      dummy.updateMatrix();
+      grassInstanced.setMatrixAt(gIdx++, dummy.matrix);
+    }
+    scene.add(grassInstanced);
+
+    // =========================================================================
+    // 9. 森林树种：冷杉与白桦 (Trees)
+    // =========================================================================
+    const pineBarkMat = new THREE.MeshStandardMaterial({
+      map: TEX.bark, normalMap: TEX.barkN, normalScale: new THREE.Vector2(1.2, 1.2),
+      roughness: 0.92, metalness: 0
+    });
+    TEX.bark.repeat.set(2, 2.5);
+    TEX.barkN.repeat.set(2, 2.5);
+
+    const pineNeedleMat = new THREE.MeshStandardMaterial({
+      color: 0x223820, roughness: 0.88, flatShading: true
+    });
+    applyWind(pineNeedleMat, 0.06, 0.85, 4.5);
+
+    const birchBarkMat = new THREE.MeshStandardMaterial({
+      map: TEX.birch, roughness: 0.82, metalness: 0
+    });
+    TEX.birch.repeat.set(1.4, 3.0);
+
+    function createPine(scale = 1.0) {
+      const group = new THREE.Group();
+      const trunkH = 2.4 * scale;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.32 * scale, trunkH, 8), pineBarkMat);
+      trunk.position.y = trunkH / 2;
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const tiers = 5;
+      for (let t = 0; t < tiers; t++) {
+        const rad = (2.2 - t * 0.38) * scale;
+        const h = (2.4 - t * 0.28) * scale;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), pineNeedleMat);
+        cone.position.y = trunkH + t * (1.25 * scale);
+        cone.rotation.y = t * 0.65;
+        cone.castShadow = true;
+        group.add(cone);
+      }
+      return group;
+    }
+
+    function createBirch(scale = 1.0) {
+      const group = new THREE.Group();
+      const trunkH = 3.6 * scale;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * scale, 0.26 * scale, trunkH, 8), birchBarkMat);
+      trunk.position.y = trunkH / 2;
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 * scale, 1), pineNeedleMat);
+      crown.position.y = trunkH + 0.8 * scale;
+      crown.scale.set(1.1, 1.4, 1.1);
+      crown.castShadow = true;
+      group.add(crown);
+      return group;
+    }
+
+    for (let i = 0; i < 120; i++) {
+      const angle = R() * Math.PI * 2;
+      const r = 9.5 + Math.pow(R(), 0.8) * 44;
+      const tx = Math.cos(angle) * r;
+      const tz = Math.sin(angle) * r;
+
+      if (distToPath(tx, tz) < 3.2) continue;
+      if (tz > 1 && tz < 20 && Math.abs(tx) < 4.5) continue;
+
+      const s = 0.8 + R() * 0.85;
+      const tree = (R() > 0.32) ? createPine(s) : createBirch(s);
+      tree.position.set(tx, groundHeight(tx, tz), tz);
+      tree.rotation.y = R() * Math.PI * 2;
+      scene.add(tree);
+    }
+
+    // =========================================================================
+    // 10. 原木小屋 (Cabin)
+    // =========================================================================
+    const cabin = new THREE.Group();
+    const cabinY = groundHeight(0, 0);
+    cabin.position.set(0, cabinY, 0);
+    scene.add(cabin);
+
+    const stoneBase = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.75, 6.2),
+      new THREE.MeshStandardMaterial({
+        map: TEX.stone, normalMap: TEX.stoneN, normalScale: new THREE.Vector2(1.5, 1.5),
+        roughness: 0.92, metalness: 0
+      })
+    );
+    stoneBase.position.set(0, 0.37, 0);
+    stoneBase.castShadow = true;
+    stoneBase.receiveShadow = true;
+    cabin.add(stoneBase);
+
+    const logMat = new THREE.MeshStandardMaterial({
+      map: TEX.bark, normalMap: TEX.barkN, normalScale: new THREE.Vector2(1.2, 1.2),
+      roughness: 0.88, metalness: 0
+    });
+    const logRadius = 0.22;
+    const numLogs = 10;
+    const wallW = 6.6, wallD = 5.6;
+
+    for (let i = 0; i < numLogs; i++) {
+      const ly = 0.75 + i * (logRadius * 1.82);
+
+      const frontLogGeo = new THREE.CylinderGeometry(logRadius, logRadius, wallW + 0.8, 10);
+      frontLogGeo.rotateZ(Math.PI / 2);
+      if (i >= 7 || i === 0) {
+        const fl = new THREE.Mesh(frontLogGeo, logMat);
+        fl.position.set(0, ly, wallD / 2);
+        fl.castShadow = true; cabin.add(fl);
+      } else {
+        const halfGeo = new THREE.CylinderGeometry(logRadius, logRadius, 2.5, 10);
+        halfGeo.rotateZ(Math.PI / 2);
+        const lLog = new THREE.Mesh(halfGeo, logMat);
+        lLog.position.set(-2.0, ly, wallD / 2);
+        lLog.castShadow = true; cabin.add(lLog);
+
+        const rLog = new THREE.Mesh(halfGeo, logMat);
+        rLog.position.set(2.0, ly, wallD / 2);
+        rLog.castShadow = true; cabin.add(rLog);
+      }
+
+      const backLog = new THREE.Mesh(frontLogGeo, logMat);
+      backLog.position.set(0, ly, -wallD / 2);
+      backLog.castShadow = true; cabin.add(backLog);
+
+      const sideLogGeo = new THREE.CylinderGeometry(logRadius, logRadius, wallD + 0.8, 10);
+      sideLogGeo.rotateX(Math.PI / 2);
+      const lSide = new THREE.Mesh(sideLogGeo, logMat);
+      lSide.position.set(-wallW / 2, ly + logRadius * 0.9, 0);
+      lSide.castShadow = true; cabin.add(lSide);
+
+      const rSide = new THREE.Mesh(sideLogGeo, logMat);
+      rSide.position.set(wallW / 2, ly + logRadius * 0.9, 0);
+      rSide.castShadow = true; cabin.add(rSide);
+    }
+
+    const roofGroup = new THREE.Group();
+    roofGroup.position.set(0, 4.8, 0);
+    cabin.add(roofGroup);
+
+    const roofSlopeLen = 4.6;
+    const roofDepth = 7.0;
+    const roofAngle = Math.PI / 5.2;
+
+    const roofMat = new THREE.MeshStandardMaterial({
+      map: TEX.roof, roughness: 0.9, metalness: 0
+    });
+
+    [-1, 1].forEach(side => {
+      const basePlank = new THREE.Mesh(new THREE.BoxGeometry(roofSlopeLen, 0.16, roofDepth), roofMat);
+      basePlank.position.set(side * Math.cos(roofAngle) * (roofSlopeLen / 2 - 0.1), Math.sin(roofAngle) * (roofSlopeLen / 2 - 0.1), 0);
+      basePlank.rotation.z = -side * roofAngle;
+      basePlank.castShadow = true;
+      basePlank.receiveShadow = true;
+      roofGroup.add(basePlank);
+
+      for (let r = 0; r < 7; r++) {
+        const d = 0.3 + (r / 7) * (roofSlopeLen - 0.4);
+        const shingle = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, roofDepth + 0.05), roofMat);
+        shingle.position.set(side * Math.cos(roofAngle) * d, Math.sin(roofAngle) * d + 0.08, 0);
+        shingle.rotation.z = -side * (roofAngle + 0.03);
+        shingle.castShadow = true;
+        roofGroup.add(shingle);
+      }
+    });
+
+    const ridgeBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, roofDepth + 0.2, 10), logMat);
+    ridgeBeam.rotateX(Math.PI / 2);
+    ridgeBeam.position.set(0, Math.sin(roofAngle) * roofSlopeLen, 0);
+    roofGroup.add(ridgeBeam);
+
+    const porchDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(6.8, 0.2, 2.4),
+      new THREE.MeshStandardMaterial({ map: TEX.wood, normalMap: TEX.woodN, roughness: 0.85 })
+    );
+    porchDeck.position.set(0, 0.72, wallD / 2 + 1.2);
+    porchDeck.castShadow = true;
+    porchDeck.receiveShadow = true;
+    cabin.add(porchDeck);
+
+    [-3.0, 3.0].forEach(px => {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.8, 8), logMat);
+      pillar.position.set(px, 2.12, wallD / 2 + 2.3);
+      pillar.castShadow = true;
+      cabin.add(pillar);
+    });
+
+    [-1.9, 1.9].forEach(rx => {
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.08), logMat);
+      topRail.position.set(rx, 1.45, wallD / 2 + 2.3);
+      cabin.add(topRail);
+
+      for (let b = -3; b <= 3; b++) {
+        const baluster = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.05), logMat);
+        baluster.position.set(rx + b * 0.24, 1.15, wallD / 2 + 2.3);
+        cabin.add(baluster);
+      }
+    });
+
+    for (let s = 0; s < 3; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.35), logMat);
+      step.position.set(0, 0.58 - s * 0.18, wallD / 2 + 2.4 + s * 0.32);
+      step.castShadow = true;
+      cabin.add(step);
+    }
+
+    const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 2.8), roofMat);
+    porchRoof.position.set(0, 3.55, wallD / 2 + 1.3);
+    porchRoof.rotation.x = 0.15;
+    porchRoof.castShadow = true;
+    cabin.add(porchRoof);
+
+    const lantern = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.14, 0.32, 6),
+      new THREE.MeshStandardMaterial({ color: 0x1f1b16, metalness: 0.8, roughness: 0.3 })
+    );
+    lantern.position.set(0.8, 3.1, wallD / 2 + 2.2);
+    cabin.add(lantern);
+
+    const lanternLight = new THREE.PointLight(0xffa244, 2.6, 11, 1.6);
+    lanternLight.position.set(0.8, 2.9, wallD / 2 + 2.2);
+    lanternLight.castShadow = true;
+    lanternLight.shadow.bias = -0.002;
+    cabin.add(lanternLight);
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.5), logMat);
+    bench.position.set(-1.8, 1.05, wallD / 2 + 0.6);
+    cabin.add(bench);
+
+    const windowMat = new THREE.MeshStandardMaterial({
+      color: 0xffd27d, emissive: 0xff8c22, emissiveIntensity: 2.4, roughness: 0.3
+    });
+    const frontWindow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), windowMat);
+    frontWindow.position.set(1.9, 2.3, wallD / 2 + 0.05);
+    cabin.add(frontWindow);
+
+    const sideWindow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), windowMat);
+    sideWindow.position.set(wallW / 2 + 0.05, 2.3, 0);
+    sideWindow.rotation.y = Math.PI / 2;
+    cabin.add(sideWindow);
+
+    const chimney = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 6.2, 1.2),
+      new THREE.MeshStandardMaterial({
+        map: TEX.stone, normalMap: TEX.stoneN, normalScale: new THREE.Vector2(2.0, 2.0),
+        roughness: 0.95
+      })
+    );
+    chimney.position.set(2.4, 4.4, -1.6);
+    chimney.castShadow = true;
+    cabin.add(chimney);
+
+    const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.18, 1.45), stoneBase.material);
+    chimneyCap.position.set(2.4, 7.55, -1.6);
+    chimneyCap.castShadow = true;
+    cabin.add(chimneyCap);
+
+    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.62, 10), logMat);
+    stump.position.set(4.2, 0.31, 2.2);
+    stump.castShadow = true;
+    cabin.add(stump);
+
+    const axe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.08), logMat);
+    axe.position.set(4.2, 0.85, 2.2);
+    axe.rotation.z = 0.35;
+    cabin.add(axe);
+
+    const firelogGeo = new THREE.CylinderGeometry(0.1, 0.1, 1.2, 8);
+    firelogGeo.rotateX(Math.PI / 2);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 7 - r; c++) {
+        const flog = new THREE.Mesh(firelogGeo, logMat);
+        flog.position.set(4.0 + r * 0.18, 0.2 + r * 0.18, -0.6 + c * 0.22);
+        flog.castShadow = true;
+        cabin.add(flog);
+      }
+    }
+
+    // =========================================================================
+    // 11. 炊烟与萤火虫粒子系统 (Particles)
+    // =========================================================================
+    const smokeCount = 38;
+    const smokeGeo = new THREE.DodecahedronGeometry(0.28, 1);
+    const smokeMat = new THREE.MeshStandardMaterial({
+      color: 0xdddcd5, transparent: true, opacity: 0.32, depthWrite: false
+    });
+    const smokeParticles = [];
+    const chimneyTop = new THREE.Vector3(2.4, cabinY + 7.6, -1.6);
+
+    for (let i = 0; i < smokeCount; i++) {
+      const sp = new THREE.Mesh(smokeGeo, smokeMat.clone());
+      sp.position.copy(chimneyTop);
+      sp.position.y += Math.random() * 5.0;
+      scene.add(sp);
+      smokeParticles.push({
+        mesh: sp,
+        age: Math.random() * 6.0,
+        speedY: 0.018 + Math.random() * 0.015,
+        driftX: 0.012 + Math.random() * 0.01,
+        driftZ: (Math.random() - 0.5) * 0.008,
+        maxAge: 5.5 + Math.random() * 1.5,
+        baseScale: 0.5 + Math.random() * 0.5
+      });
+    }
+
+    const fireflyCount = 100;
+    const fireflyGeo = new THREE.BufferGeometry();
+    const fireflyPos = new Float32Array(fireflyCount * 3);
+    const fireflyPhases = [];
+
+    for (let i = 0; i < fireflyCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 2.5 + Math.random() * 24;
+      const fx = Math.cos(a) * r;
+      const fz = Math.sin(a) * r;
+      const fy = groundHeight(fx, fz) + 0.6 + Math.random() * 3.5;
+      fireflyPos[i * 3]     = fx;
+      fireflyPos[i * 3 + 1] = fy;
+      fireflyPos[i * 3 + 2] = fz;
+      fireflyPhases.push(Math.random() * Math.PI * 2);
+    }
+    fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+    const fireflyMat = new THREE.PointsMaterial({
+      color: 0xffdf7a, size: 0.32, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending
+    });
+    const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+    scene.add(fireflies);
+
+    // =========================================================================
+    // 12. Web Audio API 白噪音 (Sound)
+    // =========================================================================
+    let audioCtx = null, masterGain = null, isPlaying = false;
+    const btnSound = document.getElementById('btn-sound');
+
+    function toggleAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.01;
+        masterGain.connect(audioCtx.destination);
+
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (last + 0.02 * white) / 1.02;
+          last = data[i];
+          data[i] *= 2.2;
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+
+        noise.connect(filter);
+        filter.connect(masterGain);
+        noise.start(0);
+      }
+
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        masterGain.gain.setTargetAtTime(0.2, audioCtx.currentTime, 0.4);
+        btnSound.classList.add('on');
+      } else {
+        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.3);
+        btnSound.classList.remove('on');
+      }
+    }
+    btnSound.addEventListener('click', toggleAudio);
+
+    const btnOrbit = document.getElementById('btn-orbit');
+    btnOrbit.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnOrbit.classList.toggle('on', controls.autoRotate);
+    });
+
+    // =========================================================================
+    // 13. 主渲染循环 (Render Loop)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      windTime.value = elapsed;
+      controls.update();
+
+      lanternLight.intensity = 2.6 + Math.sin(elapsed * 5) * 0.15 + Math.cos(elapsed * 12) * 0.1;
+
+      smokeParticles.forEach(sp => {
+        const p = sp.mesh;
+        p.position.y += sp.speedY;
+        p.position.x += sp.driftX;
+        p.position.z += sp.driftZ;
+
+        const age = (p.position.y - chimneyTop.y) / sp.maxAge;
+        const sc = sp.baseScale * (1.0 + age * 3.8);
+        p.scale.set(sc, sc, sc);
+        p.material.opacity = Math.max(0, 0.32 * (1.0 - age));
+
+        if (age >= 1.0) {
+          p.position.copy(chimneyTop);
+          p.position.x += (Math.random() - 0.5) * 0.12;
+          p.position.z += (Math.random() - 0.5) * 0.12;
+        }
+      });
+
+      const fPos = fireflyGeo.attributes.position;
+      for (let i = 0; i < fireflyCount; i++) {
+        const ph = fireflyPhases[i];
+        const curY = fPos.getY(i) + Math.sin(elapsed * 1.5 + ph) * 0.006;
+        fPos.setY(i, curY);
+      }
+      fPos.needsUpdate = true;
+
+      composer.render();
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const loader = document.getElementById('loader');
+        if (loader) loader.classList.add('done');
+      }, 500);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Pulse Monitor - Logo Design Candidates</title>
+  <style>
+    body {
+      background: #090a0f;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      margin: 0;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 40px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      max-width: 1000px;
+      width: 100%;
+    }
+    .card {
+      background: #11131a;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.4);
+      transform: translateY(-2px);
+    }
+    .logo-container {
+      width: 160px;
+      height: 160px;
+      margin-bottom: 20px;
+    }
+    .logo-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .logo-desc {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .scale-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      width: 100%;
+      justify-content: center;
+    }
+    .scale-row span {
+      font-size: 11px;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <h1>Pulse Monitor 标志设计演进</h1>
+  <p>剔除廉价 AI 浮夸特效，回归顶级开发者工具（Linear / Raycast / Stripe）的纯粹几何极简美学</p>
+
+  <div class="grid">
+    <!-- Concept 1: The Precision Pulse (高精度精密脉冲) -->
+    <div class="card">
+      <div class="logo-container" id="svg1">
+        <svg viewBox="0 0 512 512" width="100%" height="100%">
+          <defs>
+            <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#14151f" />
+              <stop offset="100%" stop-color="#0a0a0f" />
+            </linearGradient>
+            <linearGradient id="pulseGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#06b6d4" />
+              <stop offset="50%" stop-color="#3b82f6" />
+              <stop offset="100%" stop-color="#8b5cf6" />
+            </linearGradient>
+            <radialGradient id="innerGlow1" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- Squircle Base -->
+          <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bg1)" stroke="rgba(255, 255, 255, 0.08)" stroke-width="2" />
+          <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#innerGlow1)" />
+          
+          <!-- Subtle Reticle Circles -->
+          <circle cx="256" cy="256" r="144" fill="none" stroke="rgba(255, 255, 255, 0.04)" stroke-width="2" stroke-dasharray="4 8" />
+          <circle cx="256" cy="256" r="84" fill="none" stroke="rgba(255, 255, 255, 0.03)" stroke-width="2" />
+          
+          <!-- Crosshair Marks -->
+          <line x1="256" y1="92" x2="256" y2="112" stroke="rgba(255, 255, 255, 0.15)" stroke-width="2" stroke-linecap="round" />
+          <line x1="256" y1="400" x2="256" y2="420" stroke="rgba(255, 255, 255, 0.15)" stroke-width="2" stroke-linecap="round" />
+          <line x1="92" y1="256" x2="112" y2="256" stroke="rgba(255, 255, 255, 0.15)" stroke-width="2" stroke-linecap="round" />
+          <line x1="400" y1="256" x2="420" y2="256" stroke="rgba(255, 255, 255, 0.15)" stroke-width="2" stroke-linecap="round" />
+
+          <!-- Bold Dynamic Precision Pulse Wave -->
+          <path d="M 88 256 L 176 256 L 208 300 L 256 128 L 304 384 L 336 256 L 424 256" 
+                fill="none" 
+                stroke="url(#pulseGrad1)" 
+                stroke-width="32" 
+                stroke-linecap="round" 
+                stroke-linejoin="round" />
+
+          <!-- Peak Apex Highlight -->
+          <circle cx="256" cy="128" r="7" fill="#ffffff" />
+        </svg>
+      </div>
+      <div class="logo-title">方案 A: Precision Pulse (精密脉冲)</div>
+      <div class="logo-desc">Raycast 几何切角风格。纯粹的电生理心率尖峰与雷达准星，横向贯通，能量聚焦，小尺寸极端清晰。</div>
+      <div class="scale-row">
+        <span>小尺寸测试:</span>
+        <div style="width: 32px; height: 32px;"><svg viewBox="0 0 512 512" width="100%" height="100%"><use href="#svg1-content" /><rect x="20" y="20" width="472" height="472" rx="108" fill="#14151f" stroke="rgba(255, 255, 255, 0.1)" stroke-width="4" /><path d="M 88 256 L 176 256 L 208 300 L 256 128 L 304 384 L 336 256 L 424 256" fill="none" stroke="url(#pulseGrad1)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+        <div style="width: 20px; height: 20px;"><svg viewBox="0 0 512 512" width="100%" height="100%"><rect x="20" y="20" width="472" height="472" rx="108" fill="#14151f" /><path d="M 88 256 L 176 256 L 208 300 L 256 128 L 304 384 L 336 256 L 424 256" fill="none" stroke="#06b6d4" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+      </div>
+    </div>
+
+    <!-- Concept 2: The Kinetic Radar (动力学雷达回波 - Linear 风格) -->
+    <div class="card">
+      <div class="logo-container" id="svg2">
+        <svg viewBox="0 0 512 512" width="100%" height="100%">
+          <defs>
+            <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#12131c" />
+              <stop offset="100%" stop-color="#08080c" />
+            </linearGradient>
+            <linearGradient id="linearGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="50%" stop-color="#8b5cf6" />
+              <stop offset="100%" stop-color="#06b6d4" />
+            </linearGradient>
+            <radialGradient id="coreGlow2" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#6366f1" stop-opacity="0.25" />
+              <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bg2)" stroke="rgba(255, 255, 255, 0.08)" stroke-width="2" />
+          <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#coreGlow2)" />
+
+          <!-- Multi-tier Concentric Echo Waves -->
+          <circle cx="256" cy="256" r="160" fill="none" stroke="rgba(99, 102, 241, 0.12)" stroke-width="4" stroke-dasharray="8 12" />
+          <circle cx="256" cy="256" r="115" fill="none" stroke="rgba(99, 102, 241, 0.25)" stroke-width="6" stroke-dasharray="14 16" />
+          
+          <!-- Inner Kinetic Pulse Arc -->
+          <path d="M 180 256 A 76 76 0 1 1 332 256" fill="none" stroke="url(#linearGrad2)" stroke-width="24" stroke-linecap="round" />
+          
+          <!-- Sharp Central Beacon -->
+          <circle cx="256" cy="256" r="28" fill="url(#linearGrad2)" />
+          <circle cx="256" cy="256" r="10" fill="#ffffff" />
+          
+          <!-- Telemetry Axis Tick -->
+          <line x1="256" y1="110" x2="256" y2="150" stroke="#06b6d4" stroke-width="5" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="logo-title">方案 B: Kinetic Radar (动力回波)</div>
+      <div class="logo-desc">Linear 同源风格。同心回波雷达与中心脉冲发信核心，体现“全网监控、全息脉冲探测”的技术深度。</div>
+      <div class="scale-row">
+        <span>小尺寸测试:</span>
+        <div style="width: 32px; height: 32px;"><svg viewBox="0 0 512 512" width="100%" height="100%"><rect x="20" y="20" width="472" height="472" rx="108" fill="#12131c" /><circle cx="256" cy="256" r="140" fill="none" stroke="rgba(99, 102, 241, 0.3)" stroke-width="12" /><circle cx="256" cy="256" r="42" fill="#06b6d4" /><circle cx="256" cy="256" r="16" fill="#fff" /></svg></div>
+        <div style="width: 20px; height: 20px;"><svg viewBox="0 0 512 512" width="100%" height="100%"><rect x="20" y="20" width="472" height="472" rx="108" fill="#12131c" /><circle cx="256" cy="256" r="50" fill="#06b6d4" /></svg></div>
+      </div>
+    </div>
+
+    <!-- Concept 3: The Pulse Ribbon 'P' (极简连贯心跳 P 字印记 - Stripe / Warp 风格) -->
+    <div class="card">
+      <div class="logo-container" id="svg3">
+        <svg viewBox="0 0 512 512" width="100%" height="100%">
+          <defs>
+            <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#141520" />
+              <stop offset="100%" stop-color="#090a0f" />
+            </linearGradient>
+            <linearGradient id="pGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="60%" stop-color="#06b6d4" />
+              <stop offset="100%" stop-color="#10b981" />
+            </linearGradient>
+          </defs>
+          <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bg3)" stroke="rgba(255, 255, 255, 0.08)" stroke-width="2" />
+          
+          <!-- Unified Monogram: Pulse line morphing into 'P' loop -->
+          <!-- Vertical spine with ECG spike integrated into the loop -->
+          <path d="M 172 384 L 172 136 C 172 136 296 110 320 200 C 340 270 240 286 172 286 L 220 286 L 250 170 L 285 360 L 315 286 L 360 286" 
+                fill="none" 
+                stroke="url(#pGrad)" 
+                stroke-width="32" 
+                stroke-linecap="round" 
+                stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="logo-title">方案 C: Monogram Ribbon (连贯心跳P)</div>
+      <div class="logo-desc">Warp / Figma 字母印记风格。将大写 "P"（Pulse）的几何骨架与心跳折线融为一体，辨识度高，现代硬核。</div>
+      <div class="scale-row">
+        <span>小尺寸测试:</span>
+        <div style="width: 32px; height: 32px;"><svg viewBox="0 0 512 512" width="100%" height="100%"><rect x="20" y="20" width="472" height="472" rx="108" fill="#141520" /><path d="M 172 384 L 172 136 C 172 136 296 110 320 200 C 340 270 240 286 172 286 L 220 286 L 250 170 L 285 360 L 315 286 L 360 286" fill="none" stroke="url(#pGrad)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+        <div style="width: 20px; height: 20px;"><svg viewBox="0 0 512 512" width="100%" height="100%"><rect x="20" y="20" width="472" height="472" rx="108" fill="#141520" /><line x1="172" y1="136" x2="172" y2="384" stroke="#06b6d4" stroke-width="50" stroke-linecap="round" /></svg></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

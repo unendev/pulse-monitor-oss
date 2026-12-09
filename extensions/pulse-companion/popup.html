@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulse Companion</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-wrap">
+    <!-- Header -->
+    <div class="popup-header">
+      <div class="header-left">
+        <span class="logo-pulse">⚡</span>
+        <div>
+          <h1 class="popup-title">Pulse Companion</h1>
+          <p class="popup-subtitle">伴侣中心 · 创作者同步 / 节点守护 / 书卷护眼</p>
+        </div>
+      </div>
+      <a href="http://127.0.0.1:3600" target="_blank" id="service-status-pill" class="status-pill checking" title="点击打开 Pulse Monitor 仪表盘">
+        <span class="status-dot"></span>
+        <span id="service-status-text">检测中</span>
+      </a>
+    </div>
+
+    <!-- 3-Segment Nav Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" id="tab-btn-pulse" data-tab="panel-pulse">
+        <span class="tab-icon">📺</span>
+        <span>脉冲同步</span>
+      </button>
+      <button class="tab-btn" id="tab-btn-timezone" data-tab="panel-timezone">
+        <span class="tab-icon">🌐</span>
+        <span>节点时区</span>
+      </button>
+      <button class="tab-btn" id="tab-btn-theme" data-tab="panel-theme">
+        <span class="tab-icon">📖</span>
+        <span>书卷护眼</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: Pulse Monitor / YouTube Studio Card -->
+    <main class="tab-panel active" id="panel-pulse">
+      <div class="studio-card">
+        <div class="card-top">
+          <div class="card-icon">📺</div>
+          <div class="card-meta">
+            <div class="card-title">YouTube Studio</div>
+            <div id="channel-name" class="channel-name">Unen Eich</div>
+          </div>
+          <span id="studio-tab-tag" class="tab-tag active">🟢 后台静默守护中</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <span class="m-label">⏱️ 28天时长</span>
+            <span id="m-hours" class="m-val highlight">-- h</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">👥 订阅人数</span>
+            <span id="m-subs" class="m-val">--</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">👁️ 28天播放</span>
+            <span id="m-views" class="m-val">--</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">🎯 YPP获利进度</span>
+            <span id="m-ypp" class="m-val">--%</span>
+          </div>
+        </div>
+
+        <div class="sync-meta-row">
+          <span class="sync-label">上次同步:</span>
+          <span id="sync-time" class="sync-time">尚未同步</span>
+          <span id="sync-mode-tag" class="mode-tag">后台静默</span>
+        </div>
+
+        <div class="btn-group">
+          <button id="btn-manual-sync" class="btn btn-primary" title="同步现有 Studio 页面；未打开时会临时开页采集并关闭">
+            <span>同步 Studio</span>
+          </button>
+        </div>
+      </div>
+
+      <section class="daily-social-card" aria-labelledby="daily-social-title">
+        <strong id="daily-social-title">每日推荐采集</strong>
+        <p class="daily-social-hint">每天一次，浏览器运行时自动检查</p>
+        <div id="daily-social-status" aria-live="polite">读取采集状态…</div>
+        <button id="daily-social-retry" class="btn btn-primary daily-social-retry" type="button">重试失败源</button>
+        <p id="daily-social-retry-result" class="daily-social-hint" role="status"></p>
+      </section>
+      <div class="popup-footer">
+        <a href="https://studio.youtube.com" target="_blank" rel="noopener" class="footer-link">打开 Studio ↗</a>
+        <a href="http://localhost:3600" target="_blank" rel="noopener" class="footer-link highlight">访问仪表盘 ↗</a>
+      </div>
+    </main>
+
+    <!-- Tab 2: Timezone Guard Panel -->
+    <main class="tab-panel" id="panel-timezone">
+      <div class="hero-card">
+        <div class="card-info">
+          <div class="card-title-row">
+            <span class="card-title">ChatGPT 节点时区守护</span>
+            <span class="tag-status" id="tz-active-badge">生效中</span>
+          </div>
+          <span class="card-hint">劫持 Intl/Date 指纹对齐节点，彻底消灭 Model not found 报错</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="tz-guard-toggle" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="info-box">
+        <div class="info-row">
+          <span class="info-label">当前生效时区</span>
+          <span class="info-val" id="tz-effective-val">America/Los_Angeles</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">出口节点归属</span>
+          <span class="info-val" id="tz-location-val">检测中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">时区时间偏移</span>
+          <span class="info-val" id="tz-offset-val">UTC-7 (PDT)</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">时区匹配策略</div>
+        <div class="strategy-list">
+          <label class="radio-card">
+            <input type="radio" name="tz-mode" value="auto" id="mode-auto" checked>
+            <div class="radio-content">
+              <div class="radio-title-row">
+                <span class="radio-title">⚡ 按节点出口 IP 自动对齐</span>
+                <span class="badge-recommend">推荐</span>
+              </div>
+              <span class="radio-desc">切换节点时自动识别地理出口，无缝换区防检测</span>
+            </div>
+          </label>
+
+          <label class="radio-card">
+            <input type="radio" name="tz-mode" value="custom" id="mode-custom">
+            <div class="radio-content">
+              <div class="radio-title-row">
+                <span class="radio-title">📌 固定指定海外时区</span>
+              </div>
+              <div class="select-wrap" id="custom-tz-wrap">
+                <select id="custom-tz-select" class="tz-select">
+                  <option value="America/Los_Angeles">🇺🇸 美国美西 (America/Los_Angeles)</option>
+                  <option value="America/New_York">🇺🇸 美国美东 (America/New_York)</option>
+                  <option value="Asia/Tokyo">🇯🇵 日本东京 (Asia/Tokyo)</option>
+                  <option value="Asia/Singapore">🇸🇬 新加坡 (Asia/Singapore)</option>
+                  <option value="Europe/London">🇬🇧 英国伦敦 (Europe/London)</option>
+                  <option value="Europe/Frankfurt">🇩🇪 德国法兰克福 (Europe/Frankfurt)</option>
+                </select>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="btn-detect-tz">
+          <span id="btn-detect-icon">🔄</span>
+          <span id="btn-detect-text">立即探测当前节点 IP 时区</span>
+        </button>
+      </div>
+      <div class="tip-footer">
+        💡 提示：修改或探测后，彻底刷新 ChatGPT 网页即可生效。
+      </div>
+    </main>
+
+    <!-- Tab 3: Book Dark Mode Theme Panel -->
+    <main class="tab-panel" id="panel-theme">
+      <div class="hero-card">
+        <div class="card-info">
+          <span class="card-title">当前网站护眼</span>
+          <span class="site-hostname" id="current-hostname">chatgpt.com</span>
+          <span class="card-hint" id="site-hint">仅在此网站生效，其他网站由 Dark Reader 管理</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="site-toggle">
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-title">阅读模式预设</div>
+        <div class="preset-grid">
+          <button class="preset-card active" data-preset="dracula">
+            <div class="preset-preview" style="background: #282a36; border-color: #44475a;">
+              <div class="swatch-text" style="color: #f8f8f2;">文</div>
+              <div class="swatch-accent" style="background: #bd93f9;"></div>
+            </div>
+            <div class="preset-info">
+              <span class="preset-name">Dracula 紫夜</span>
+              <span class="preset-tag">Obsidian同款</span>
+            </div>
+          </button>
+
+          <button class="preset-card" data-preset="parchment">
+            <div class="preset-preview" style="background: #1E1A15; border-color: #3C3429;">
+              <div class="swatch-text" style="color: #DDD4C4;">文</div>
+              <div class="swatch-accent" style="background: #D4A373;"></div>
+            </div>
+            <div class="preset-info">
+              <span class="preset-name">黄金书卷</span>
+              <span class="preset-tag">暖暗护眼</span>
+            </div>
+          </button>
+
+          <button class="preset-card" data-preset="highContrast">
+            <div class="preset-preview" style="background: #1E1A15; border-color: #3C3429;">
+              <div class="swatch-text" style="color: #F5F5F5;">文</div>
+              <div class="swatch-accent" style="background: #bd93f9;"></div>
+            </div>
+            <div class="preset-info">
+              <span class="preset-name">高对比纯白</span>
+              <span class="preset-tag">清晰锐利</span>
+            </div>
+          </button>
+
+          <button class="preset-card" data-preset="kindle">
+            <div class="preset-preview" style="background: #221D18; border-color: #3E362C;">
+              <div class="swatch-text" style="color: #E5DAC4;">文</div>
+              <div class="swatch-accent" style="background: #CCA46B;"></div>
+            </div>
+            <div class="preset-info">
+              <span class="preset-name">Kindle 暖暗</span>
+              <span class="preset-tag">温润纸感</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="theme-footer">
+        <div class="shortcut-tip">
+          <span>快捷键:</span> <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>
+        </div>
+        <button class="btn-reset" id="btn-reset" title="恢复默认">恢复默认</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

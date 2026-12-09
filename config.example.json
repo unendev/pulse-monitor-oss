@@ -1,0 +1,53 @@
+{
+  "port": 3600,
+  "refreshIntervalMinutes": 5,
+  "proxy": "http://127.0.0.1:7897",
+  "steam": {
+    "enabled": true,
+    "items": [
+      {
+        "id": "3555025039",
+        "alias": "饥荒 Mod - 任务协同看板",
+        "game": "Don't Starve Together",
+        "active": true
+      }
+    ]
+  },
+  "airport": {
+    "enabled": true,
+    "name": "SS-ID 节点流量",
+    "subscriptionUrl": "https://example.com/api/v1/message?token=YOUR_TOKEN",
+    "apiAuth": "YOUR_JWT_AUTH_TOKEN"
+  },
+  "aistudio": {
+    "enabled": true,
+    "name": "Google AI Studio API 服务",
+    "url": "http://127.0.0.1:7860"
+  },
+  "ruanyifeng": {
+    "enabled": true,
+    "name": "阮一峰科技爱好者周刊"
+  },
+  "linuxdo": {
+    "enabled": true,
+    "name": "LINUX DO 社区热点"
+  },
+  "youtube": {
+    "enabled": true,
+    "name": "创作者频道",
+    "channelId": "YOUR_CHANNEL_ID"
+  },
+  "gamedev": {
+    "enabled": true,
+    "name": "独立游戏与引擎前沿",
+    "source": "indienova"
+  },
+  "reddit": {
+    "enabled": true,
+    "name": "Reddit 游戏开发社区",
+    "clientId": "YOUR_REDDIT_CLIENT_ID",
+    "clientSecret": "YOUR_REDDIT_CLIENT_SECRET",
+    "userAgent": "PulseMonitor/1.0 (by /u/YOUR_REDDIT_USERNAME)",
+    "subreddits": ["gamedev", "godot", "Unity3D", "unrealengine"]
+  }
+}

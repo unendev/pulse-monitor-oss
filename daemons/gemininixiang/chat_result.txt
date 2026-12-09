@@ -1,0 +1,2 @@
+Status: 200
+Body: {"id":"chatcmpl-f963a23c","object":"chat.completion","created":1779607172,"model":"gemini-3.0-flash","choices":[{"index":0,"message":{"role":"assistant","content":"Hello! How can I help you today?"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":32,"total_tokens":37}}

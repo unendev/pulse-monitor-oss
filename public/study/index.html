@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#21222c">
+  <title>考研备考 · 知识库与试题工作台</title>
+
+  <!-- 离线本地 KaTeX 数学公式样式 -->
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+
+  <!-- Obsidian Dracula Slate 专属样式 -->
+  <link rel="stylesheet" href="study.css">
+</head>
+<body>
+  <!-- 顶部阅读与编辑进度条 -->
+  <div id="reading-progress-bar"></div>
+
+  <!-- 顶部控制栏 -->
+  <header class="study-top-bar">
+    <div class="top-bar-left">
+      <!-- 侧边栏折叠/展开按钮 -->
+      <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" type="button" title="展开/收起知识库目录树">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+
+      <a href="/" class="brand-badge" title="返回脉搏系统总控">
+        <span>脉搏中枢</span>
+      </a>
+
+      <!-- 当前文档面包屑路径展示 -->
+      <div id="doc-breadcrumb" class="doc-breadcrumb" title="当前文档路径">
+        <span class="breadcrumb-item breadcrumb-root">考研备考</span>
+        <span class="breadcrumb-separator">/</span>
+        <span id="breadcrumb-current-file" class="breadcrumb-item breadcrumb-file">装载中...</span>
+      </div>
+    </div>
+
+    <div class="top-bar-right">
+      <!-- 实时同步状态指示药丸 (SSE) -->
+      <div id="sync-status-pill" class="sync-status-pill connected" title="本地文件监听：Obsidian 修改后将实时自动同步至本页面">
+        <span class="sync-dot"></span>
+        <span class="pill-text" id="sync-time-text">实时同步</span>
+      </div>
+
+      <!-- 字数统计 -->
+      <div class="study-meta-pill" title="文档总字数">
+        <span id="study-word-count">0 字</span>
+      </div>
+
+      <!-- 自动保存状态指示器与即时保存按钮 -->
+      <div class="save-control-group">
+        <span id="save-status-indicator" class="save-status-text saved" title="自动保存状态">已自动保存</span>
+        <button id="btn-save-doc" class="action-btn save-btn" type="button" title="保存文档到物理磁盘 (Ctrl+S)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          <span>保存</span>
+          <kbd class="save-kbd">Ctrl+S</kbd>
+        </button>
+      </div>
+
+      <!-- 字号微调 -->
+      <button id="btn-font-dec" class="action-btn font-btn" type="button" title="缩小阅读字号">A-</button>
+      <button id="btn-font-inc" class="action-btn font-btn" type="button" title="放大阅读字号">A+</button>
+
+      <!-- 记忆台 (SRS) 独立入口 -->
+      <a href="/memory/" class="action-btn memory-nav-link" title="前往记忆台进行错题间隔复测">记忆台</a>
+
+      <!-- 大纲目录开关 -->
+      <button id="btn-toggle-toc" class="action-btn" type="button" title="展开试题大纲目录">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <span>大纲</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 工作区主体布局：左侧 Obsidian 目录树 + 单画布 CodeMirror 6 Live Preview 主工作区 -->
+  <div class="study-layout">
+    <!-- 左侧 Obsidian 风格目录树侧边栏 -->
+    <aside id="study-sidebar" class="study-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="vault-label">知识库目录</span>
+          <span id="tree-file-count-badge" class="tree-badge">0 篇</span>
+        </div>
+        <div class="sidebar-toolbar">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="tree-search-input" class="tree-search-input" placeholder="过滤文档或目录..." autocomplete="off" spellcheck="false">
+            <button id="btn-tree-search-clear" class="search-clear-btn" type="button" title="清空搜索" style="display: none;">×</button>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-tree-expand-all" class="tree-tool-btn" type="button" title="全部展开">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+            </button>
+            <button id="btn-tree-collapse-all" class="tree-tool-btn" type="button" title="全部折叠">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
+            </button>
+            <button id="btn-tree-refresh" class="tree-tool-btn" type="button" title="刷新文件树">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 目录树内容容器 -->
+      <nav id="study-tree-container" class="study-tree-container" aria-label="知识库目录导航">
+        <div class="tree-loading">正在读取知识库目录...</div>
+      </nav>
+    </aside>
+
+    <!-- 侧边栏移动端遮罩 -->
+    <div id="sidebar-overlay" class="sidebar-drawer-overlay"></div>
+
+    <!-- 主工作区：单画布 CodeMirror 6 Live Preview (所见即所得，与战略区对齐) -->
+    <main class="study-main-area">
+      <div id="study-cm6-container" class="study-cm6-container"></div>
+    </main>
+  </div>
+
+  <!-- 大纲抽屉遮罩 -->
+  <div id="toc-overlay" class="toc-drawer-overlay"></div>
+
+  <!-- 大纲目录抽屉 -->
+  <aside id="toc-drawer" class="toc-drawer">
+    <div class="toc-drawer-header">
+      <div class="toc-drawer-title">
+        <span>试题与章节大纲</span>
+      </div>
+      <button id="btn-close-toc" class="toc-drawer-close" type="button" title="关闭大纲">×</button>
+    </div>
+    <nav id="toc-list" class="toc-drawer-body"></nav>
+  </aside>
+
+  <!-- 悬浮操作按钮 -->
+  <div class="floating-action-group">
+    <button id="btn-scroll-top" class="floating-btn" type="button" title="回到顶部" style="opacity: 0; pointer-events: none;">
+      ↑
+    </button>
+  </div>
+
+  <!-- 简洁 Toast 容器 -->
+  <div id="study-toast-container" class="study-toast-container"></div>
+
+  <!-- 依赖脚本 -->
+  <script src="../vendor/katex/katex.min.js"></script>
+  <script src="/vendor/codemirror.bundle.js"></script>
+  <script src="/js/cm6-live-preview.js"></script>
+  <script src="study.js"></script>
+</body>
+</html>

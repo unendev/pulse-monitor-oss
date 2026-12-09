@@ -1,0 +1,137 @@
+{
+  "manifest_version": 3,
+  "name": "Pulse Companion // 脉冲伴侣 (创作者同步 · 书卷护眼 · 节点守护)",
+  "version": "2.0.1",
+  "description": "Pulse Monitor 个人伴侣：包含 YouTube Studio 后台静默数据同步、Gemini / ChatGPT 黄金书卷暗黄护眼主题，以及针对 ChatGPT 的出口节点时区对齐守护（彻底解决 Model not found 报错）。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "cookies",
+    "storage",
+    "alarms",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://studio.youtube.com/*",
+    "https://*.youtube.com/*",
+    "https://*.googlevideo.com/*",
+    "https://*.google.com/*",
+    "https://gemini.google.com/*",
+    "https://*.gemini.google.com/*",
+    "https://chatgpt.com/*",
+    "https://*.chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://*.chat.openai.com/*",
+    "https://qe.newssid.com/*",
+    "https://*.bilibili.com/*",
+    "https://*.xiaohongshu.com/*",
+    "https://*.douyin.com/*",
+    "http://127.0.0.1:3600/*",
+    "http://localhost:3600/*",
+    "https://ipwho.is/*",
+    "https://freeipapi.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "Pulse Companion 伴侣中心"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "youtube-loop-cache.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://*.chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://*.chat.openai.com/*"
+      ],
+      "js": [
+        "timezone-bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://*.chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://*.chat.openai.com/*"
+      ],
+      "js": [
+        "timezone-spoof.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "book-dark-mode.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://studio.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://qe.newssid.com/*"
+      ],
+      "js": [
+        "ssid-content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.bilibili.com/*",
+        "https://*.xiaohongshu.com/*",
+        "https://*.douyin.com/*"
+      ],
+      "js": [
+        "social-content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-theme": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
+      "description": "一键开启/关闭当前网站的书卷暗黄护眼模式"
+    }
+  }
+}

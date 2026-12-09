@@ -1,0 +1,208 @@
+/* ========================================================
+   Pulse Monitor - Telegram Channels Intelligence Component
+   ======================================================== */
+
+.telegram-card {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.telegram-icon-tag {
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-weight: 900;
+}
+
+.telegram-category-bar {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.telegram-category-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.telegram-tab {
+  background: var(--surface-2);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.telegram-tab:hover {
+  background: var(--surface-3);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.telegram-tab.active {
+  background: var(--accent-primary-subtle);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.telegram-body {
+  flex: 1;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.telegram-messages-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.telegram-item {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.telegram-item:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+}
+
+.telegram-top-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.telegram-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.telegram-channel-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-lg);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  white-space: nowrap;
+}
+
+.telegram-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.telegram-views {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.telegram-text-content {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  word-break: break-word;
+  white-space: pre-line;
+  max-height: 140px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.telegram-media-box {
+  margin: 2px 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  max-height: 120px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-1);
+}
+
+.telegram-img-link {
+  display: block;
+  overflow: hidden;
+  max-height: 120px;
+}
+
+.telegram-thumb-img {
+  width: 100%;
+  height: 100%;
+  max-height: 120px;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.15s ease;
+}
+
+.telegram-thumb-img:hover {
+  opacity: 0.9;
+}
+
+.telegram-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.telegram-post-link {
+  font-size: 0.7rem;
+  color: var(--accent-cyan);
+  text-decoration: none;
+  font-weight: 600;
+  transition: opacity 0.15s ease;
+}
+
+.telegram-post-link:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+.telegram-discuss-btn {
+  background: var(--surface-1);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.telegram-discuss-btn:hover {
+  background: var(--accent-primary-subtle);
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+}

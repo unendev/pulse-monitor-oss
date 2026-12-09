@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>重返未来：1999 白噪音沉浸放映厅 | Reverse: 1999 Theater</title>
+  <script src="/js/dash.all.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #060709;
+      --bg-surface: rgba(14, 16, 20, 0.94);
+      --bg-surface-solid: #0e1014;
+      --text-main: #f3f0e8;
+      --text-muted: #9da1aa;
+      --text-dim: #60646e;
+      --accent-gold: #d4a373;
+      --accent-gold-glow: rgba(212, 163, 115, 0.35);
+      --accent-blue: #48bfe3;
+      --accent-blue-glow: rgba(72, 191, 227, 0.35);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --border-hover: rgba(255, 255, 255, 0.22);
+      --capsule-height: 40px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      user-select: none;
+    }
+
+    /* 播放器舞台容器 */
+    #theater-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      overflow: hidden;
+    }
+
+    /* 原生视频元素 (零模糊层污染游戏画面) */
+    #theater-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      outline: none;
+    }
+
+    /* 控件浮层公共过渡 */
+    .hud-layer {
+      position: absolute;
+      z-index: 20;
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: auto;
+    }
+
+    /* 自动隐形与电影态隐藏 */
+    body.controls-hidden .hud-layer {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    body.controls-hidden {
+      cursor: none;
+    }
+
+    /* 顶部 HUD 状态栏：紧凑纤细，无高斯模糊 */
+    .hud-header {
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8, 9, 12, 0.88);
+      border-bottom: 1px solid var(--border-subtle);
+      transform: translateY(0);
+    }
+
+    body.controls-hidden .hud-header {
+      transform: translateY(-100%);
+    }
+
+    .hud-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .category-badge {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 500;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .category-badge.anecdote {
+      background: rgba(212, 163, 115, 0.16);
+      border: 1px solid rgba(212, 163, 115, 0.4);
+      color: #e2b488;
+    }
+
+    .category-badge.event {
+      background: rgba(72, 191, 227, 0.16);
+      border: 1px solid rgba(72, 191, 227, 0.4);
+      color: #72d2f0;
+    }
+
+    .hud-series-index {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .hud-episode-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 48vw;
+    }
+
+    .hud-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-status-chip {
+      font-size: 11px;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-status-chip .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+    }
+
+    /* 官方画质鉴权微型徽标与按钮 */
+    .auth-quality-badge {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .auth-quality-badge:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-color: var(--border-hover);
+    }
+
+    .auth-quality-badge.logged-in {
+      background: rgba(72, 191, 227, 0.12);
+      border-color: rgba(72, 191, 227, 0.35);
+      color: #72d2f0;
+    }
+
+    .auth-quality-badge.logged-in:hover {
+      background: rgba(72, 191, 227, 0.2);
+      border-color: rgba(72, 191, 227, 0.5);
+    }
+
+    .auth-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #9da1aa;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .auth-quality-badge.logged-in .auth-dot {
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+    }
+
+    .drawer-auth-badge {
+      appearance: none;
+      background: rgba(212, 163, 115, 0.12);
+      border: 1px solid rgba(212, 163, 115, 0.3);
+      border-radius: 12px;
+      padding: 3px 8px;
+      font-size: 10px;
+      color: var(--accent-gold);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .drawer-auth-badge:hover {
+      background: rgba(212, 163, 115, 0.2);
+      color: #fff;
+    }
+
+    .drawer-auth-badge.logged-in {
+      background: rgba(72, 191, 227, 0.14);
+      border-color: rgba(72, 191, 227, 0.35);
+      color: #72d2f0;
+    }
+
+    /* 居中扫码鉴权浮层 (纯净沉浸，无高斯模糊，无暗角) */
+    .auth-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .auth-modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .auth-modal-card {
+      width: 320px;
+      background: #0e1014;
+      border: 1px solid rgba(212, 163, 115, 0.35);
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transform: scale(0.95);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .auth-modal-backdrop.open .auth-modal-card {
+      transform: scale(1);
+    }
+
+    .auth-modal-close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .auth-modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .auth-view-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .auth-modal-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .auth-modal-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .auth-qrcode-wrap {
+      width: 200px;
+      height: 200px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-qrcode-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .auth-qrcode-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 16, 20, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .auth-status-hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--accent-gold);
+      min-height: 18px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .auth-modal-footer-note {
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .auth-user-profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 0 6px 0;
+    }
+
+    .auth-user-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-gold);
+      object-fit: cover;
+      background: #14161c;
+    }
+
+    .auth-user-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .auth-user-meta {
+      font-size: 11px;
+      color: var(--accent-blue);
+      background: rgba(72, 191, 227, 0.12);
+      padding: 2px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(72, 191, 227, 0.3);
+    }
+
+    .auth-action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .auth-btn-action {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .auth-btn-action:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border-color: var(--border-hover);
+    }
+
+    .auth-btn-action.danger {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    .auth-btn-action.danger:hover {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.5);
+    }
+
+    /* 底部悬浮极窄胶囊 HUD：高度 40px，贴近底边，彻底留出字幕区 */
+    .hud-footer-capsule {
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: min(96%, 1160px);
+      height: var(--capsule-height);
+      max-height: 42px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 21px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+    }
+
+    body.controls-hidden .hud-footer-capsule {
+      transform: translateX(-50%) translateY(50px);
+    }
+
+    /* 控件群 */
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-group-grow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      padding: 0 4px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.92);
+    }
+
+    .ctrl-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .time-display {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .time-current {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    /* 内嵌式进度条 */
+    .progress-bar-container {
+      position: relative;
+      flex: 1;
+      min-width: 120px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+      overflow: hidden;
+      transition: height 0.15s ease;
+    }
+
+    .progress-bar-container:hover .progress-track {
+      height: 6px;
+    }
+
+    .progress-buffered {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.28);
+      width: 0%;
+      border-radius: 2px;
+    }
+
+    .progress-played {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: var(--accent-gold);
+      width: 0%;
+      border-radius: 2px;
+      box-shadow: 0 0 8px var(--accent-gold-glow);
+    }
+
+    .progress-scrubber {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 0.15s ease;
+      box-shadow: 0 0 6px rgba(0,0,0,0.8);
+      pointer-events: none;
+    }
+
+    .progress-bar-container:hover .progress-scrubber {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .progress-tooltip {
+      position: absolute;
+      bottom: 26px;
+      left: 0%;
+      transform: translateX(-50%);
+      padding: 2px 6px;
+      background: rgba(14, 16, 20, 0.96);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      font-size: 10px;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .progress-bar-container:hover .progress-tooltip {
+      opacity: 1;
+    }
+
+    /* 分类筛选药丸组 */
+    .filter-pills-wrap {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .filter-pill:hover {
+      color: var(--text-main);
+    }
+
+    .filter-pill.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* 模式切换 */
+    .loop-mode-wrap {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .loop-mode-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    /* 音量控制器 */
+    .volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .volume-slider-box {
+      width: 60px;
+      display: flex;
+      align-items: center;
+    }
+
+    .volume-slider {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    /* 选集抽屉侧边栏：纯净无模糊 */
+    #catalog-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 380px;
+      max-width: 85vw;
+      background: var(--bg-surface-solid);
+      border-left: 1px solid var(--border-subtle);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.7);
+    }
+
+    #catalog-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 16px 20px 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-main);
+    }
+
+    .drawer-close-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .drawer-close-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .drawer-search-box {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .drawer-search-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 7px 10px 7px 32px;
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .drawer-search-input:focus {
+      border-color: rgba(212, 163, 115, 0.5);
+    }
+
+    .drawer-search-icon {
+      position: absolute;
+      left: 30px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* 剧集列表条目 */
+    .catalog-item-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .catalog-item-card:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-hover);
+    }
+
+    .catalog-item-card.active {
+      background: rgba(212, 163, 115, 0.12);
+      border-color: rgba(212, 163, 115, 0.35);
+    }
+
+    .catalog-item-index {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-dim);
+      width: 24px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+
+    .catalog-item-card.active .catalog-item-index {
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    .catalog-item-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .catalog-item-title {
+      font-size: 12px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .catalog-item-card.active .catalog-item-title {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .catalog-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .catalog-playing-indicator {
+      width: 12px;
+      height: 12px;
+      display: none;
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    .catalog-item-card.active .catalog-playing-indicator {
+      display: block;
+    }
+
+    /* 居中缓冲提示 */
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 15;
+      background: rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .loader-overlay.active {
+      opacity: 1;
+    }
+
+    .cinematic-spinner {
+      width: 38px;
+      height: 38px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--accent-gold);
+      border-radius: 50%;
+      animation: spin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* 浮动轻量 Toast */
+    #theater-toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      padding: 6px 16px;
+      background: rgba(14, 16, 20, 0.94);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      font-size: 12px;
+      color: var(--text-main);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #theater-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="theater-stage">
+    <!-- 原生 HTML5 视频播放器 (核心铁律：全屏永不销毁) -->
+    <video id="theater-video" playsinline preload="auto"></video>
+
+    <!-- 缓冲加载动画 -->
+    <div id="loader-overlay" class="loader-overlay">
+      <div class="cinematic-spinner"></div>
+      <div id="loader-text" class="loader-text">正在接驳 1999 白噪音 DASH 切片...</div>
+    </div>
+
+    <!-- 顶部 HUD 栏 (紧凑纤细，无模糊) -->
+    <header class="hud-layer hud-header">
+      <div class="hud-title-wrap">
+        <span id="hud-category-badge" class="category-badge anecdote">人物轶事</span>
+        <span id="hud-series-index" class="hud-series-index">P01 · 1/68</span>
+        <h1 id="hud-episode-title" class="hud-episode-title">剧集载入中...</h1>
+      </div>
+      <div class="hud-header-right">
+        <!-- 官方画质鉴权微型徽标与状态按钮 -->
+        <button id="btn-auth-status" class="auth-quality-badge" title="哔哩哔哩官方画质鉴权">
+          <span class="auth-dot"></span>
+          <span id="auth-status-text">解锁 1080P 原画</span>
+        </button>
+        <div class="hud-status-chip">
+          <span class="dot"></span>
+          <span id="hud-quality-indicator">DASH 秒开流</span>
+        </div>
+        <button id="header-drawer-toggle" class="ctrl-btn" title="选集清单 [L]">
+          <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 底部悬浮极窄胶囊控制台 (高度 40px，彻底留出中下方游戏剧情字幕区) -->
+    <footer class="hud-layer hud-footer-capsule">
+      <!-- 左侧动作群 -->
+      <div class="ctrl-group">
+        <!-- 播放/暂停 -->
+        <button id="btn-play-toggle" class="ctrl-btn" title="播放 / 暂停 [Space]">
+          <svg id="icon-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" style="display: none;"><line x1="6" y1="4" x2="6" y2="20"></line><line x1="18" y1="4" x2="18" y2="20"></line></svg>
+        </button>
+
+        <!-- 换一集 (Fisher-Yates 洗牌下一篇章) -->
+        <button id="btn-next" class="ctrl-btn" title="下一篇章 [N]">
+          <svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+        </button>
+
+        <!-- 时间标签 -->
+        <div class="time-display">
+          <span id="time-current" class="time-current">00:00:00</span>
+          <span> / </span>
+          <span id="time-duration">00:00:00</span>
+        </div>
+      </div>
+
+      <!-- 中部内嵌式自适应进度条 -->
+      <div class="ctrl-group-grow">
+        <div id="progress-container" class="progress-bar-container">
+          <div class="progress-track">
+            <div id="progress-buffered" class="progress-buffered"></div>
+            <div id="progress-played" class="progress-played"></div>
+          </div>
+          <div id="progress-scrubber" class="progress-scrubber"></div>
+          <div id="progress-tooltip" class="progress-tooltip">00:00</div>
+        </div>
+      </div>
+
+      <!-- 右侧控制群 -->
+      <div class="ctrl-group">
+        <!-- 片库筛选器 -->
+        <div class="filter-pills-wrap">
+          <button class="filter-pill active" data-filter="all">全库 (68)</button>
+          <button class="filter-pill" data-filter="anecdote">轶事 (31)</button>
+          <button class="filter-pill" data-filter="event">活动 (37)</button>
+        </div>
+
+        <!-- 循环模式切换 (无偏见 Fisher-Yates 洗牌 / 顺序 / 单集) -->
+        <div class="loop-mode-wrap">
+          <button id="btn-loop-mode" class="ctrl-btn" title="循环模式切换">
+            <!-- Fisher-Yates 洗牌图标 -->
+            <svg id="icon-mode-shuffle" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+            <!-- 顺序轮播图标 -->
+            <svg id="icon-mode-seq" viewBox="0 0 24 24" style="display: none;"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+            <!-- 单集循环图标 -->
+            <svg id="icon-mode-single" viewBox="0 0 24 24" style="display: none;"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><circle cx="12" cy="12" r="1.5"></circle></svg>
+          </button>
+          <span id="loop-mode-tag" class="loop-mode-tag">洗牌轮播</span>
+        </div>
+
+        <!-- 音量控制 -->
+        <div class="volume-wrap">
+          <button id="btn-volume-mute" class="ctrl-btn" title="静音切换 [M]">
+            <svg id="icon-volume-high" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            <svg id="icon-volume-muted" viewBox="0 0 24 24" style="display: none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          </button>
+          <div class="volume-slider-box">
+            <input type="range" id="volume-slider" class="volume-slider" min="0" max="1" step="0.05" value="0.8" />
+          </div>
+        </div>
+
+        <!-- 选集抽屉 -->
+        <button id="btn-catalog-drawer" class="ctrl-btn" title="剧集清单 [L]">
+          <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        </button>
+
+        <!-- 全屏切换 -->
+        <button id="btn-fullscreen" class="ctrl-btn" title="全屏切换 [F]">
+          <svg id="icon-fullscreen-enter" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+          <svg id="icon-fullscreen-exit" viewBox="0 0 24 24" style="display: none;"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path></svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- 侧边选集抽屉 (无模糊) -->
+    <aside id="catalog-drawer">
+      <div class="drawer-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <h2 class="drawer-title">重返未来：1999 片库</h2>
+          <button id="drawer-auth-btn" class="drawer-auth-badge" title="画质鉴权">解锁 1080P 原画</button>
+        </div>
+        <button id="drawer-close-btn" class="drawer-close-btn" title="关闭 [Esc]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="drawer-search-box">
+        <svg class="drawer-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="drawer-search-input" class="drawer-search-input" placeholder="检索角色名或剧情篇章 (例如: 37, 维尔汀, 阿夫西维)..." />
+      </div>
+      <div id="drawer-list" class="drawer-list"></div>
+    </aside>
+
+    <!-- 居中扫码鉴权浮层 (纯净沉浸，无高斯模糊，无暗角) -->
+    <div id="auth-modal-backdrop" class="auth-modal-backdrop">
+      <div class="auth-modal-card">
+        <button id="auth-modal-close-btn" class="auth-modal-close-btn" title="关闭 [Esc]">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+
+        <!-- 扫码视图 -->
+        <div id="auth-view-scan" class="auth-view-box">
+          <h3 class="auth-modal-title">哔哩哔哩官方扫码直通</h3>
+          <p class="auth-modal-subtitle">使用哔哩哔哩移动端 App 扫码<br>解锁 1080P / 1080P60 官方原画流</p>
+          <div class="auth-qrcode-wrap">
+            <img id="auth-qrcode-img" class="auth-qrcode-img" src="" alt="登录二维码" />
+            <div id="auth-qrcode-expired" class="auth-qrcode-overlay" style="display: none;">
+              <span>二维码已失效</span>
+              <span style="font-size: 11px; color: var(--accent-gold);">点击刷新</span>
+            </div>
+            <div id="auth-qrcode-loading" class="auth-qrcode-overlay" style="display: flex;">
+              <span>正在获取官方二维码...</span>
+            </div>
+          </div>
+          <div id="auth-status-hint" class="auth-status-hint">请使用客户端扫码</div>
+          <p class="auth-modal-footer-note">凭证安全落盘于本地节点，直连官方原画 CDN</p>
+        </div>
+
+        <!-- 已登录个人信息视图 -->
+        <div id="auth-view-user" class="auth-view-box" style="display: none;">
+          <h3 class="auth-modal-title">原画直通已就绪</h3>
+          <p class="auth-modal-subtitle">当前已直通 B 站官方原生切片管线</p>
+          <div class="auth-user-profile">
+            <img id="auth-user-avatar" class="auth-user-avatar" src="" alt="用户头像" />
+            <div id="auth-user-name" class="auth-user-name"></div>
+            <div id="auth-user-quality-chip" class="auth-user-meta">1080P 原画直通</div>
+          </div>
+          <div class="auth-action-row">
+            <button id="auth-btn-reauth" class="auth-btn-action">重新扫码</button>
+            <button id="auth-btn-logout" class="auth-btn-action danger">退出登录</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 浮动轻量 Toast -->
+    <div id="theater-toast"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 状态变量
+      let catalog = [];
+      let activeCategory = 'all'; // 'all' | 'anecdote' | 'event'
+      let currentEpisode = null;
+      let loopMode = 'shuffle';   // 'shuffle' (Fisher-Yates) | 'sequential' | 'single'
+      let shuffleQueue = [];      // 工业级 Fisher-Yates 洗牌队列
+      let queueIndex = 0;         // 当前队列播放游标
+      let hideControlsTimeout = null;
+      let isScrubbing = false;
+      let dashPlayer = null;
+      let pendingResumeTime = 0;
+
+      // DOM 元素引用
+      const stage = document.getElementById('theater-stage');
+      const video = document.getElementById('theater-video');
+      const loaderOverlay = document.getElementById('loader-overlay');
+      const loaderText = document.getElementById('loader-text');
+      const toast = document.getElementById('theater-toast');
+
+      // HUD 元素
+      const hudCategoryBadge = document.getElementById('hud-category-badge');
+      const hudSeriesIndex = document.getElementById('hud-series-index');
+      const hudEpisodeTitle = document.getElementById('hud-episode-title');
+      const hudQualityIndicator = document.getElementById('hud-quality-indicator');
+
+      // 控制条元素
+      const btnPlayToggle = document.getElementById('btn-play-toggle');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const btnNext = document.getElementById('btn-next');
+      const timeCurrent = document.getElementById('time-current');
+      const timeDuration = document.getElementById('time-duration');
+
+      const progressContainer = document.getElementById('progress-container');
+      const progressBuffered = document.getElementById('progress-buffered');
+      const progressPlayed = document.getElementById('progress-played');
+      const progressScrubber = document.getElementById('progress-scrubber');
+      const progressTooltip = document.getElementById('progress-tooltip');
+
+      const btnLoopMode = document.getElementById('btn-loop-mode');
+      const loopModeTag = document.getElementById('loop-mode-tag');
+      const iconModeShuffle = document.getElementById('icon-mode-shuffle');
+      const iconModeSeq = document.getElementById('icon-mode-seq');
+      const iconModeSingle = document.getElementById('icon-mode-single');
+
+      const btnVolumeMute = document.getElementById('btn-volume-mute');
+      const iconVolumeHigh = document.getElementById('icon-volume-high');
+      const iconVolumeMuted = document.getElementById('icon-volume-muted');
+      const volumeSlider = document.getElementById('volume-slider');
+
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const iconFullscreenEnter = document.getElementById('icon-fullscreen-enter');
+      const iconFullscreenExit = document.getElementById('icon-fullscreen-exit');
+
+      const filterPills = document.querySelectorAll('.filter-pill');
+
+      // 抽屉元素
+      const catalogDrawer = document.getElementById('catalog-drawer');
+      const headerDrawerToggle = document.getElementById('header-drawer-toggle');
+      const btnCatalogDrawer = document.getElementById('btn-catalog-drawer');
+      const drawerCloseBtn = document.getElementById('drawer-close-btn');
+      const drawerSearchInput = document.getElementById('drawer-search-input');
+      const drawerList = document.getElementById('drawer-list');
+
+      // 鉴权状态与 DOM 元素
+      let authState = { isLogin: false, uname: '', face: '', isVip: false, vipLabel: '', maxQuality: '720P', targetQn: 64 };
+      let currentQrcodeKey = null;
+      let authPollTimer = null;
+
+      const btnAuthStatus = document.getElementById('btn-auth-status');
+      const authStatusText = document.getElementById('auth-status-text');
+      const drawerAuthBtn = document.getElementById('drawer-auth-btn');
+
+      const authModalBackdrop = document.getElementById('auth-modal-backdrop');
+      const authModalCloseBtn = document.getElementById('auth-modal-close-btn');
+      const authViewScan = document.getElementById('auth-view-scan');
+      const authViewUser = document.getElementById('auth-view-user');
+      const authQrcodeImg = document.getElementById('auth-qrcode-img');
+      const authQrcodeExpired = document.getElementById('auth-qrcode-expired');
+      const authQrcodeLoading = document.getElementById('auth-qrcode-loading');
+      const authStatusHint = document.getElementById('auth-status-hint');
+
+      const authUserAvatar = document.getElementById('auth-user-avatar');
+      const authUserName = document.getElementById('auth-user-name');
+      const authUserQualityChip = document.getElementById('auth-user-quality-chip');
+      const authBtnReauth = document.getElementById('auth-btn-reauth');
+      const authBtnLogout = document.getElementById('auth-btn-logout');
+
+      // 格式化时间
+      function formatTime(sec) {
+        if (!sec || isNaN(sec)) return '00:00:00';
+        const s = Math.floor(sec);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rest = s % 60;
+        const hh = String(h).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        const ss = String(rest).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      // 轻量 Toast 提示
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 1600);
+      }
+
+      // 控件隐形机制：缩短至 1.2 秒无操作完全透明；只有靠近屏幕边缘 40px 内才轻柔浮现
+      function hideControlsImmediately() {
+        if (!catalogDrawer.classList.contains('open') && !video.paused) {
+          document.body.classList.add('controls-hidden');
+        }
+      }
+
+      function wakeControls(e) {
+        // 如果提供了鼠标坐标且不是键盘/点击触发，检测是否靠近屏幕上下边缘 48px
+        if (e && e.type === 'mousemove') {
+          const isNearTop = e.clientY <= 48;
+          const isNearBottom = e.clientY >= (window.innerHeight - 48);
+          const isInsideDrawer = catalogDrawer.classList.contains('open') && e.clientX >= (window.innerWidth - 400);
+
+          if (!isNearTop && !isNearBottom && !isInsideDrawer && !video.paused) {
+            // 在屏幕中央移动（例如查看字幕时），不唤出 HUD 避免干扰
+            return;
+          }
+        }
+
+        document.body.classList.remove('controls-hidden');
+        if (hideControlsTimeout) clearTimeout(hideControlsTimeout);
+
+        if (!video.paused && !catalogDrawer.classList.contains('open')) {
+          hideControlsTimeout = setTimeout(() => {
+            document.body.classList.add('controls-hidden');
+          }, 1200); // 1.2 秒无鼠标操作完全透明
+        }
+      }
+
+      window.addEventListener('mousemove', wakeControls);
+      window.addEventListener('mousedown', wakeControls);
+      window.addEventListener('keydown', wakeControls);
+
+      // 页面卸载或刷新时紧急持久化当前断点进度
+      window.addEventListener('beforeunload', () => {
+        try {
+          if (video && currentEpisode && currentEpisode.id) {
+            const cur = video.currentTime || 0;
+            const dur = video.duration || 0;
+            const isNearEnd = dur > 10 && cur >= (dur - 10);
+            if (!isNearEnd && cur > 2) {
+              const floorCur = Math.floor(cur);
+              const nowMs = Date.now();
+              localStorage.setItem('theater_last_time', floorCur);
+              localStorage.setItem(`theater_last_time_${currentEpisode.id}`, floorCur);
+              localStorage.setItem('theater_resume_state', JSON.stringify({
+                id: currentEpisode.id,
+                time: floorCur,
+                updatedAt: nowMs
+              }));
+            }
+          }
+        } catch (_) {}
+      });
+
+      // 获取当前筛选片库
+      function getActiveCatalog() {
+        if (activeCategory === 'all') return catalog;
+        return catalog.filter(item => item.category === activeCategory);
+      }
+
+      // 工业级 Fisher-Yates 伪随机洗牌队列构建
+      function buildFisherYatesQueue(list, excludeId = null) {
+        if (!list || list.length === 0) return [];
+        const arr = list.slice();
+        // Fisher-Yates 洗牌算法：每一集被抽中概率完全均等 (1/N)
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = temp;
+        }
+        // 若新队列首集与上一轮末尾相同，与后续集对调，防止跨轮连续播放同一集
+        if (excludeId && arr.length > 1 && arr[0].id === excludeId) {
+          const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
+          const t = arr[0];
+          arr[0] = arr[swapIdx];
+          arr[swapIdx] = t;
+        }
+        return arr;
+      }
+
+      function resetShuffleQueue(forceNew = false) {
+        const pool = getActiveCatalog();
+        const currentId = currentEpisode ? currentEpisode.id : null;
+        shuffleQueue = buildFisherYatesQueue(pool, currentId);
+        queueIndex = 0;
+      }
+
+      // 挑选下一集 (彻底消除“大合集后半段打转”的偏见)
+      function pickNextEpisode() {
+        const pool = getActiveCatalog();
+        if (pool.length === 0) return null;
+
+        if (loopMode === 'single') {
+          return currentEpisode || pool[0];
+        }
+
+        if (loopMode === 'sequential') {
+          if (!currentEpisode) return pool[0];
+          const idx = pool.findIndex(i => i.id === currentEpisode.id);
+          const nextIdx = (idx + 1) % pool.length;
+          return pool[nextIdx];
+        }
+
+        // Fisher-Yates 洗牌模式
+        if (shuffleQueue.length === 0 || queueIndex >= shuffleQueue.length) {
+          resetShuffleQueue(true);
+        }
+        if (shuffleQueue.length === 0) return pool[0];
+
+        const next = shuffleQueue[queueIndex++];
+        return next;
+      }
+
+      // 单一播放意图状态真理源：防止后台容灾切换或缓冲就绪在用户暂停后自动起播
+      let desiredPlaying = false;
+      let isSystemSwitching = false;
+
+      // 初始化 dash.js 播放器
+      function initDashPlayer() {
+        if (typeof dashjs !== 'undefined') {
+          try {
+            dashPlayer = dashjs.MediaPlayer().create();
+            dashPlayer.updateSettings({
+              streaming: {
+                abr: {
+                  autoSwitchBitrate: { video: false, audio: false }
+                },
+                buffer: {
+                  bufferTimeAtTopQuality: 30,
+                  bufferTimeAtTopQualityLongForm: 45,
+                  stableBufferTime: 20,
+                  bufferPruningInterval: 30
+                },
+                retryIntervals: {
+                  MPD: 400,
+                  MediaSegment: 400,
+                  InitializationSegment: 400
+                },
+                retryAttempts: {
+                  MPD: 3,
+                  MediaSegment: 3,
+                  InitializationSegment: 3
+                }
+              }
+            });
+
+            dashPlayer.initialize(video, null, false);
+
+            dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
+              const videoList = dashPlayer.getBitrateInfoListFor('video');
+              if (videoList && videoList.length > 0) {
+                const topIdx = videoList.length - 1;
+                dashPlayer.setQualityFor('video', topIdx);
+                console.log('[DashPlayer] 锁定最高画质轨道:', topIdx, videoList[topIdx]);
+              }
+              const audioList = dashPlayer.getBitrateInfoListFor('audio');
+              if (audioList && audioList.length > 0) {
+                const topAudioIdx = audioList.length - 1;
+                dashPlayer.setQualityFor('audio', topAudioIdx);
+              }
+
+              // 双重保险：断点进度对齐
+              if (pendingResumeTime > 2) {
+                const target = pendingResumeTime;
+                pendingResumeTime = 0;
+                if (Math.abs(video.currentTime - target) > 3) {
+                  try {
+                    dashPlayer.seek(target);
+                  } catch (err) {
+                    try { video.currentTime = target; } catch (_) {}
+                  }
+                }
+                showToast(`已恢复上次放映进度: ${formatTime(target)}`);
+              }
+            });
+
+            dashPlayer.on(dashjs.MediaPlayer.events.ERROR, (e) => {
+              console.warn('[DashPlayer Error] DASH 播放异常，准备容灾回退 MP4 流:', e);
+              fallbackToMp4Stream();
+            });
+
+            dashPlayer.on(dashjs.MediaPlayer.events.PLAYBACK_PLAYING, () => {
+              loaderOverlay.classList.remove('active');
+            });
+
+            dashPlayer.on(dashjs.MediaPlayer.events.PLAYBACK_WAITING, () => {
+              loaderOverlay.classList.add('active');
+              loaderText.textContent = '切片缓冲中...';
+            });
+
+            dashPlayer.on(dashjs.MediaPlayer.events.PLAYBACK_ENDED, () => {
+              console.log('[DashPlayer] 触发 dashjs PLAYBACK_ENDED 事件');
+              advanceToNextEpisode('dash_playback_ended');
+            });
+          } catch (err) {
+            console.warn('[DashPlayer Init Failed]:', err);
+            dashPlayer = null;
+          }
+        }
+      }
+
+      // 检查当前 B 站凭证鉴权状态
+      async function checkAuthStatus() {
+        try {
+          const res = await fetch('/api/theater/auth/status');
+          const json = await res.json();
+          if (json.code === 0 && json.data) {
+            authState = json.data;
+          }
+        } catch (err) {
+          console.warn('[Theater Auth] 获取鉴权状态受阻:', err.message);
+        }
+
+        renderAuthUI();
+      }
+
+      // 渲染顶部与侧边栏鉴权徽标
+      function renderAuthUI() {
+        if (authState && authState.isLogin) {
+          btnAuthStatus.classList.add('logged-in');
+          authStatusText.textContent = `${authState.maxQuality} 原画直通`;
+          btnAuthStatus.title = `已登录: ${authState.uname} · ${authState.maxQuality} 直通`;
+
+          drawerAuthBtn.classList.add('logged-in');
+          drawerAuthBtn.textContent = `${authState.maxQuality} 原画直通`;
+          drawerAuthBtn.title = `已登录: ${authState.uname}`;
+        } else {
+          btnAuthStatus.classList.remove('logged-in');
+          authStatusText.textContent = '解锁 1080P 原画';
+          btnAuthStatus.title = '哔哩哔哩官方画质鉴权';
+
+          drawerAuthBtn.classList.remove('logged-in');
+          drawerAuthBtn.textContent = '解锁 1080P 原画';
+          drawerAuthBtn.title = '解锁 1080P 原画';
+        }
+      }
+
+      // 打开鉴权浮层
+      function openAuthModal() {
+        authModalBackdrop.classList.add('open');
+        wakeControls();
+
+        if (authState && authState.isLogin) {
+          authViewScan.style.display = 'none';
+          authViewUser.style.display = 'flex';
+          authUserAvatar.src = authState.face || '';
+          authUserName.textContent = authState.uname || 'B站用户';
+          const vipText = authState.vipLabel ? ` · ${authState.vipLabel}` : '';
+          authUserQualityChip.textContent = `${authState.maxQuality} 原画直通${vipText}`;
+        } else {
+          authViewScan.style.display = 'flex';
+          authViewUser.style.display = 'none';
+          startQrcodeLoginFlow();
+        }
+      }
+
+      // 关闭鉴权浮层
+      function closeAuthModal() {
+        authModalBackdrop.classList.remove('open');
+        if (authPollTimer) {
+          clearInterval(authPollTimer);
+          authPollTimer = null;
+        }
+      }
+
+      // 发起二维码扫码登录流程
+      async function startQrcodeLoginFlow() {
+        if (authPollTimer) {
+          clearInterval(authPollTimer);
+          authPollTimer = null;
+        }
+
+        authQrcodeLoading.style.display = 'flex';
+        authQrcodeExpired.style.display = 'none';
+        authStatusHint.textContent = '正在获取官方二维码...';
+
+        try {
+          const res = await fetch('/api/theater/auth/qrcode');
+          const json = await res.json();
+          if (json.code === 0 && json.data && json.data.qrcode_key) {
+            currentQrcodeKey = json.data.qrcode_key;
+            authQrcodeImg.src = json.data.qrcode_image;
+            authQrcodeLoading.style.display = 'none';
+            authStatusHint.textContent = '请使用客户端扫码';
+
+            startPollingQrcode();
+          } else {
+            throw new Error(json.error || '获取二维码响应异常');
+          }
+        } catch (err) {
+          authQrcodeLoading.style.display = 'none';
+          authStatusHint.textContent = '获取二维码失败，点击重试';
+          authQrcodeExpired.style.display = 'flex';
+        }
+      }
+
+      // 启动轮询检查扫码状态
+      function startPollingQrcode() {
+        if (authPollTimer) clearInterval(authPollTimer);
+
+        authPollTimer = setInterval(async () => {
+          if (!currentQrcodeKey || !authModalBackdrop.classList.contains('open')) {
+            clearInterval(authPollTimer);
+            authPollTimer = null;
+            return;
+          }
+
+          try {
+            const res = await fetch(`/api/theater/auth/poll?qrcode_key=${encodeURIComponent(currentQrcodeKey)}`);
+            const json = await res.json();
+
+            // 0: 扫码登录成功
+            if (json.code === 0 && json.data && json.data.pollCode === 0) {
+              clearInterval(authPollTimer);
+              authPollTimer = null;
+
+              authStatusHint.textContent = '扫码成功！1080P 原画已就绪';
+              showToast('1080P 原画已就绪');
+
+              await checkAuthStatus();
+
+              setTimeout(() => {
+                closeAuthModal();
+              }, 600);
+
+              // 无缝刷新当前正在播放的篇章为 1080P 原画流
+              if (currentEpisode) {
+                const curPos = video.currentTime;
+                const shouldPlay = !video.paused;
+                loadAndPlayEpisode(currentEpisode, shouldPlay, true, curPos);
+              }
+              return;
+            }
+
+            if (json.code === 86101) {
+              authStatusHint.textContent = '等待扫码...';
+            } else if (json.code === 86090) {
+              authStatusHint.textContent = '已扫码，请在手机上点击确认';
+            } else if (json.code === 86038) {
+              clearInterval(authPollTimer);
+              authPollTimer = null;
+              authStatusHint.textContent = '二维码已失效，点击刷新';
+              authQrcodeExpired.style.display = 'flex';
+            }
+          } catch (err) {
+            console.warn('[Theater Auth Poll Error]:', err.message);
+          }
+        }, 1800);
+      }
+
+      // MP4 容灾回退
+      function fallbackToMp4Stream() {
+        if (!currentEpisode) return;
+        const shouldPlay = desiredPlaying;
+        showToast('切片受阻，自动回退 MP4 流');
+        const targetQn = authState.targetQn || (authState.isLogin ? 80 : 64);
+        hudQualityIndicator.textContent = authState.isLogin ? `${authState.maxQuality} MP4 原画` : 'MP4 容灾流';
+        isSystemSwitching = true;
+        try {
+          if (dashPlayer) {
+            dashPlayer.reset();
+          }
+          const mp4Url = `/api/theater/stream?bvid=${encodeURIComponent(currentEpisode.bvid)}&cid=${encodeURIComponent(currentEpisode.cid)}&qn=${targetQn}`;
+          video.src = mp4Url;
+          video.load();
+        } finally {
+          isSystemSwitching = false;
+        }
+        if (shouldPlay) {
+          safePlay();
+        } else {
+          loaderOverlay.classList.remove('active');
+          updatePlayButton(false);
+        }
+      }
+
+      // 播放/暂停按键状态渲染
+      function updatePlayButton(isPlaying) {
+        if (isPlaying) {
+          iconPlay.style.display = 'none';
+          iconPause.style.display = 'block';
+        } else {
+          iconPlay.style.display = 'block';
+          iconPause.style.display = 'none';
+        }
+      }
+
+      // 连续播放防重入锁与统一推进引擎 (3 秒硬防抖)
+      let isAdvancingEpisode = false;
+      let lastAdvanceTime = 0;
+      let lastSavedProgressTime = 0;
+
+      function advanceToNextEpisode(reason = 'unknown') {
+        const now = Date.now();
+        // 3 秒防重入锁，杜绝 ended、dash_playback_ended 与 watchdog_tail 重复触发连跳多集
+        if (isAdvancingEpisode || (now - lastAdvanceTime < 3000)) {
+          return;
+        }
+        isAdvancingEpisode = true;
+        lastAdvanceTime = now;
+
+        // 篇章结束切集时清除断点时间记录
+        try {
+          localStorage.removeItem('theater_last_time');
+          localStorage.removeItem('theater_resume_state');
+          if (currentEpisode && currentEpisode.id) {
+            localStorage.removeItem(`theater_last_time_${currentEpisode.id}`);
+          }
+        } catch (_) {}
+
+        console.log(`[Theater] 触发自动切集: 原因=${reason}, 当前集=${currentEpisode ? currentEpisode.title : '未知'}, loopMode=${loopMode}`);
+
+        try {
+          if (loopMode === 'single') {
+            showToast('单集循环：重新放映');
+            video.currentTime = 0;
+            safePlay();
+            return;
+          }
+
+          showToast('篇章放映完毕，正在切入下一集...');
+          const next = pickNextEpisode();
+          if (next) {
+            loadAndPlayEpisode(next, true);
+          }
+        } finally {
+          setTimeout(() => {
+            isAdvancingEpisode = false;
+          }, 2500);
+        }
+      }
+
+      // 健壮播放起跑器：处理现代浏览器 Autoplay 策略拦截与后台休眠
+      function safePlay() {
+        const attemptPlay = () => {
+          if (!desiredPlaying) {
+            loaderOverlay.classList.remove('active');
+            updatePlayButton(false);
+            return;
+          }
+          const p = video.play();
+          if (p !== undefined && typeof p.then === 'function') {
+            p.then(() => {
+              updatePlayButton(true);
+              wakeControls();
+            }).catch(err => {
+              // 仅当明确被浏览器安全策略 (NotAllowedError) 拦截且当前非静音时，才进行静音起跑兜底
+              if (err.name === 'NotAllowedError') {
+                console.warn('[Theater] 触发浏览器自动播放策略限制，降级为静音起跑:', err.message);
+                if (!video.muted) {
+                  video.muted = true;
+                  updateVolumeUI();
+                  video.play().then(() => {
+                    updatePlayButton(true);
+                    showToast('浏览器限制自动出声，已静音起跑，点击画面开启声音');
+                  }).catch(e2 => {
+                    console.warn('[Theater] 静音起跑仍受阻:', e2);
+                    updatePlayButton(false);
+                    loaderOverlay.classList.remove('active');
+                  });
+                }
+              } else {
+                console.warn('[Theater] 媒体缓冲就绪等待中:', err.message);
+              }
+            });
+          }
+        };
+
+        if (video.readyState >= 2) {
+          attemptPlay();
+        } else {
+          // 等待切片缓冲就绪 (canplay) 后再起跑，彻底消除空载 readyState=0 触发误判静音的竞态 Bug
+          video.addEventListener('canplay', function onCanPlay() {
+            video.removeEventListener('canplay', onCanPlay);
+            attemptPlay();
+          }, { once: true });
+        }
+      }
+
+      // 核心放映函数 (全屏永不中断，支持断点进度续播)
+      function loadAndPlayEpisode(item, autoPlay = true, forceRefresh = false, resumeTime = 0) {
+        if (!item) return;
+        desiredPlaying = Boolean(autoPlay);
+        currentEpisode = item;
+
+        // 更新顶部 HUD
+        hudCategoryBadge.className = `category-badge ${item.category}`;
+        hudCategoryBadge.textContent = item.categoryLabel;
+        hudSeriesIndex.textContent = `P${String(item.page).padStart(2, '0')} · ${item.order}/${catalog.length}`;
+        hudEpisodeTitle.textContent = item.title;
+        document.title = `${item.title} | 1999 白噪音放映厅`;
+
+        // 载入遮罩
+        loaderOverlay.classList.add('active');
+        loaderText.textContent = `正在秒开《${item.title}》...`;
+
+        // 更新侧边栏高亮
+        renderDrawerList();
+
+        const targetQn = authState.targetQn || (authState.isLogin ? 80 : 64);
+        const mpdUrl = `/api/theater/mpd?bvid=${encodeURIComponent(item.bvid)}&cid=${encodeURIComponent(item.cid)}&qn=${targetQn}&_t=${Date.now()}${forceRefresh ? '&refresh=1' : ''}`;
+
+        // 记录待恢复进度
+        pendingResumeTime = resumeTime > 2 ? resumeTime : 0;
+
+        // MP4 兼容流降级分支下的进度恢复
+        if (!dashPlayer && resumeTime > 2) {
+          const onCanPlay = () => {
+            try {
+              if (resumeTime > 2) {
+                video.currentTime = resumeTime;
+                showToast(`已恢复上次放映进度: ${formatTime(resumeTime)}`);
+              }
+            } catch (_) {}
+          };
+          if (video.readyState >= 2) {
+            onCanPlay();
+          } else {
+            video.addEventListener('canplay', onCanPlay, { once: true });
+          }
+        }
+
+        if (dashPlayer) {
+          hudQualityIndicator.textContent = authState.isLogin ? `${authState.maxQuality} 原画切片` : 'DASH 秒开流';
+          isSystemSwitching = true;
+          try {
+            dashPlayer.setAutoPlay(Boolean(autoPlay));
+            dashPlayer.attachSource(mpdUrl, resumeTime > 2 ? resumeTime : NaN);
+          } finally {
+            isSystemSwitching = false;
+          }
+          if (autoPlay) {
+            dashPlayer.play();
+            safePlay();
+          } else {
+            loaderOverlay.classList.remove('active');
+            updatePlayButton(false);
+          }
+        } else {
+          // 降级使用 MP4 progressive proxy
+          hudQualityIndicator.textContent = authState.isLogin ? `${authState.maxQuality} MP4 原画` : 'MP4 兼容流';
+          const streamUrl = `/api/theater/stream?bvid=${encodeURIComponent(item.bvid)}&cid=${encodeURIComponent(item.cid)}&qn=${targetQn}`;
+          isSystemSwitching = true;
+          try {
+            video.src = streamUrl;
+            video.load();
+          } finally {
+            isSystemSwitching = false;
+          }
+
+          if (autoPlay) {
+            safePlay();
+          } else {
+            loaderOverlay.classList.remove('active');
+            updatePlayButton(false);
+          }
+        }
+
+        // 保存最近播放篇章 ID
+        try {
+          localStorage.setItem('theater_last_id', item.id);
+        } catch (_) {}
+      }
+
+      // 播放完成事件：全屏永不中断
+      video.addEventListener('ended', () => {
+        advanceToNextEpisode('native_ended');
+      });
+
+      // 视频事件监听
+      video.addEventListener('play', () => {
+        if (!isSystemSwitching) {
+          desiredPlaying = true;
+        }
+        updatePlayButton(true);
+        wakeControls();
+      });
+
+      video.addEventListener('pause', () => {
+        if (!isSystemSwitching && !video.ended) {
+          desiredPlaying = false;
+        }
+        updatePlayButton(false);
+        wakeControls();
+        if (video.duration > 10 && video.currentTime >= video.duration - 0.5) {
+          advanceToNextEpisode('pause_tail');
+        }
+      });
+
+      video.addEventListener('waiting', () => {
+        loaderOverlay.classList.add('active');
+        loaderText.textContent = '缓冲中...';
+        if (video.duration > 10 && video.currentTime >= video.duration - 0.5) {
+          advanceToNextEpisode('waiting_tail');
+        }
+      });
+
+      video.addEventListener('playing', () => {
+        loaderOverlay.classList.remove('active');
+      });
+
+      video.addEventListener('canplay', () => {
+        if (!video.paused && video.currentTime > 0.05) {
+          loaderOverlay.classList.remove('active');
+        }
+      });
+
+      video.addEventListener('timeupdate', () => {
+        if (video.currentTime > 0.05 && loaderOverlay.classList.contains('active')) {
+          loaderOverlay.classList.remove('active');
+        }
+        if (isScrubbing) return;
+        const cur = video.currentTime || 0;
+        const dur = video.duration || 0;
+        timeCurrent.textContent = formatTime(cur);
+        timeDuration.textContent = formatTime(dur);
+
+        const pct = dur > 0 ? (cur / dur) * 100 : 0;
+        progressPlayed.style.width = `${pct}%`;
+        progressScrubber.style.left = `${pct}%`;
+
+        // 缓冲进度
+        if (video.buffered.length > 0) {
+          const bufEnd = video.buffered.end(video.buffered.length - 1);
+          const bufPct = dur > 0 ? (bufEnd / dur) * 100 : 0;
+          progressBuffered.style.width = `${bufPct}%`;
+        }
+
+        // 尾部防挂起看门狗：如果 video.duration > 10 且 video.currentTime >= video.duration - 0.4 且视频处于已暂停或结束状态，自动触发切集
+        if (dur > 10 && cur >= dur - 0.4 && (video.paused || video.ended)) {
+          advanceToNextEpisode('watchdog_tail');
+        }
+
+        // 断点续播时间记忆：每 2 秒节流落盘，距片尾不足 10 秒时清除防卡死
+        const nowMs = Date.now();
+        if (nowMs - lastSavedProgressTime > 2000 && currentEpisode && currentEpisode.id) {
+          lastSavedProgressTime = nowMs;
+          try {
+            const isNearEnd = dur > 10 && cur >= (dur - 10);
+            if (!isNearEnd && cur > 2) {
+              const floorCur = Math.floor(cur);
+              localStorage.setItem('theater_last_time', floorCur);
+              localStorage.setItem(`theater_last_time_${currentEpisode.id}`, floorCur);
+              localStorage.setItem('theater_resume_state', JSON.stringify({
+                id: currentEpisode.id,
+                time: floorCur,
+                updatedAt: nowMs
+              }));
+            } else if (isNearEnd) {
+              localStorage.removeItem('theater_last_time');
+              localStorage.removeItem('theater_resume_state');
+              localStorage.removeItem(`theater_last_time_${currentEpisode.id}`);
+            }
+          } catch (_) {}
+        }
+      });
+
+      // 进度条拖拽与点击寻道
+      function seekToPosition(e) {
+        const rect = progressContainer.getBoundingClientRect();
+        const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+        const pct = offsetX / rect.width;
+        if (video.duration) {
+          video.currentTime = pct * video.duration;
+        }
+      }
+
+      progressContainer.addEventListener('mousedown', (e) => {
+        isScrubbing = true;
+        seekToPosition(e);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isScrubbing) {
+          seekToPosition(e);
+        }
+        // 更新悬浮时间 tooltip
+        const rect = progressContainer.getBoundingClientRect();
+        if (e.clientY >= rect.top - 12 && e.clientY <= rect.bottom + 12 && e.clientX >= rect.left && e.clientX <= rect.right) {
+          const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+          const pct = offsetX / rect.width;
+          const targetTime = (video.duration || 0) * pct;
+          progressTooltip.textContent = formatTime(targetTime);
+          progressTooltip.style.left = `${offsetX}px`;
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isScrubbing) {
+          isScrubbing = false;
+        }
+      });
+
+      // 播放/暂停动作
+      btnPlayToggle.addEventListener('click', () => {
+        if (video.paused) {
+          desiredPlaying = true;
+          safePlay();
+        } else {
+          desiredPlaying = false;
+          video.pause();
+        }
+      });
+
+      // 下一集动作
+      btnNext.addEventListener('click', () => {
+        const next = pickNextEpisode();
+        if (next) {
+          showToast(`切入篇章：${next.title}`);
+          loadAndPlayEpisode(next, true);
+        }
+      });
+
+      // 循环模式切换
+      function setLoopMode(mode) {
+        loopMode = mode;
+        try { localStorage.setItem('theater_loop_mode', mode); } catch (_) {}
+
+        iconModeShuffle.style.display = 'none';
+        iconModeSeq.style.display = 'none';
+        iconModeSingle.style.display = 'none';
+
+        if (mode === 'shuffle') {
+          iconModeShuffle.style.display = 'block';
+          loopModeTag.textContent = '洗牌轮播';
+          resetShuffleQueue(true);
+          showToast('已切换至：无偏见洗牌轮播');
+        } else if (mode === 'sequential') {
+          iconModeSeq.style.display = 'block';
+          loopModeTag.textContent = '顺序轮播';
+          showToast('已切换至：顺序轮播');
+        } else if (mode === 'single') {
+          iconModeSingle.style.display = 'block';
+          loopModeTag.textContent = '单集循环';
+          showToast('已切换至：单集循环');
+        }
+      }
+
+      btnLoopMode.addEventListener('click', () => {
+        if (loopMode === 'shuffle') setLoopMode('sequential');
+        else if (loopMode === 'sequential') setLoopMode('single');
+        else setLoopMode('shuffle');
+      });
+
+      // 音量控制
+      function updateVolumeUI() {
+        const isMuted = video.muted || video.volume === 0;
+        if (isMuted) {
+          iconVolumeHigh.style.display = 'none';
+          iconVolumeMuted.style.display = 'block';
+        } else {
+          iconVolumeHigh.style.display = 'block';
+          iconVolumeMuted.style.display = 'none';
+        }
+        // 音量滑块始终忠实展示用户设定的音量百分比，静音仅切换喇叭图标，绝不将滑块强行归零
+        volumeSlider.value = video.volume;
+      }
+
+      btnVolumeMute.addEventListener('click', () => {
+        video.muted = !video.muted;
+        updateVolumeUI();
+        showToast(video.muted ? '静音' : `音量 ${Math.round(video.volume * 100)}%`);
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        video.volume = val;
+        // 若拖动滑块大于 0，自动解除静音
+        video.muted = (val === 0);
+        updateVolumeUI();
+        try { localStorage.setItem('theater_volume', val); } catch (_) {}
+      });
+
+      // 全屏切换与沉浸态
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          stage.requestFullscreen().then(() => {
+            iconFullscreenEnter.style.display = 'none';
+            iconFullscreenExit.style.display = 'block';
+            showToast('已进入沉浸全屏放映');
+            hideControlsImmediately();
+          }).catch(err => {
+            console.warn('[Theater] 请求全屏被阻挡:', err.message);
+          });
+        } else {
+          document.exitFullscreen().then(() => {
+            iconFullscreenEnter.style.display = 'block';
+            iconFullscreenExit.style.display = 'none';
+          });
+        }
+      }
+
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+
+      document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement) {
+          iconFullscreenEnter.style.display = 'none';
+          iconFullscreenExit.style.display = 'block';
+          hideControlsImmediately();
+        } else {
+          iconFullscreenEnter.style.display = 'block';
+          iconFullscreenExit.style.display = 'none';
+          wakeControls();
+        }
+      });
+
+      // 单击画面中央播放/暂停 / 开启声音 (与双击全屏互锁防抖)
+      let stageClickTimeout = null;
+      stage.addEventListener('click', (e) => {
+        if (e.target.closest('button, input, #catalog-drawer, .progress-bar-container, .auth-modal-backdrop')) {
+          return;
+        }
+        if (stageClickTimeout) {
+          clearTimeout(stageClickTimeout);
+          stageClickTimeout = null;
+          return; // 双击事件由 dblclick 处理
+        }
+        stageClickTimeout = setTimeout(() => {
+          stageClickTimeout = null;
+          if (video.muted && video.volume > 0) {
+            // 若因浏览器自动播放限制被静音，单击直接恢复声音
+            video.muted = false;
+            updateVolumeUI();
+            showToast(`声音已开启: ${Math.round(video.volume * 100)}%`);
+          } else {
+            if (video.paused) {
+              desiredPlaying = true;
+              safePlay();
+            } else {
+              desiredPlaying = false;
+              video.pause();
+            }
+          }
+        }, 220);
+      });
+
+      // 双击画面任意非控件区域切换全屏
+      stage.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button, input, #catalog-drawer, .progress-bar-container, .auth-modal-backdrop')) {
+          return;
+        }
+        if (stageClickTimeout) {
+          clearTimeout(stageClickTimeout);
+          stageClickTimeout = null;
+        }
+        toggleFullscreen();
+      });
+
+      // 分类筛选切换
+      filterPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          filterPills.forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          activeCategory = pill.dataset.filter;
+          try { localStorage.setItem('theater_category', activeCategory); } catch (_) {}
+          resetShuffleQueue(true);
+          renderDrawerList();
+          showToast(`已筛选：${pill.textContent}`);
+        });
+      });
+
+      // 侧边选集抽屉开关
+      function toggleDrawer(force) {
+        const isOpen = catalogDrawer.classList.contains('open');
+        const shouldOpen = typeof force === 'boolean' ? force : !isOpen;
+        if (shouldOpen) {
+          catalogDrawer.classList.add('open');
+          wakeControls();
+          drawerSearchInput.focus();
+        } else {
+          catalogDrawer.classList.remove('open');
+        }
+      }
+
+      headerDrawerToggle.addEventListener('click', () => toggleDrawer());
+      btnCatalogDrawer.addEventListener('click', () => toggleDrawer());
+      drawerCloseBtn.addEventListener('click', () => toggleDrawer(false));
+
+      // 搜索筛选抽屉列表
+      drawerSearchInput.addEventListener('input', () => {
+        renderDrawerList();
+      });
+
+      // 渲染抽屉列表
+      function renderDrawerList() {
+        const query = drawerSearchInput.value.trim().toLowerCase();
+        let items = getActiveCatalog();
+
+        if (query) {
+          items = items.filter(i =>
+            i.title.toLowerCase().includes(query) ||
+            String(i.page).includes(query) ||
+            i.categoryLabel.includes(query)
+          );
+        }
+
+        drawerList.innerHTML = '';
+        if (items.length === 0) {
+          drawerList.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px;">无匹配篇章</div>';
+          return;
+        }
+
+        items.forEach(item => {
+          const card = document.createElement('div');
+          const isActive = currentEpisode && currentEpisode.id === item.id;
+          card.className = `catalog-item-card ${isActive ? 'active' : ''}`;
+
+          card.innerHTML = `
+            <div class="catalog-item-index">${String(item.page).padStart(2, '0')}</div>
+            <div class="catalog-item-info">
+              <div class="catalog-item-title">${escapeHtml(item.title)}</div>
+              <div class="catalog-item-meta">
+                <span class="category-badge ${item.category}" style="font-size: 9px; padding: 1px 5px;">${item.categoryLabel}</span>
+                <span class="catalog-item-duration">${item.durationFormatted}</span>
+              </div>
+            </div>
+            <svg class="catalog-playing-indicator" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          `;
+
+          card.addEventListener('click', () => {
+            const specificTime = localStorage.getItem(`theater_last_time_${item.id}`);
+            const resumeSec = specificTime ? parseFloat(specificTime) : 0;
+            loadAndPlayEpisode(item, true, false, resumeSec);
+            toggleDrawer(false);
+          });
+
+          drawerList.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // 鉴权事件绑定
+      btnAuthStatus.addEventListener('click', openAuthModal);
+      drawerAuthBtn.addEventListener('click', openAuthModal);
+      authModalCloseBtn.addEventListener('click', closeAuthModal);
+      authModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === authModalBackdrop) {
+          closeAuthModal();
+        }
+      });
+      authQrcodeExpired.addEventListener('click', startQrcodeLoginFlow);
+      authBtnReauth.addEventListener('click', () => {
+        authViewUser.style.display = 'none';
+        authViewScan.style.display = 'flex';
+        startQrcodeLoginFlow();
+      });
+      authBtnLogout.addEventListener('click', async () => {
+        try {
+          await fetch('/api/theater/auth/logout', { method: 'POST' });
+          showToast('已退出登录并清除凭证');
+          closeAuthModal();
+          await checkAuthStatus();
+          if (currentEpisode) {
+            const curPos = video.currentTime;
+            const shouldPlay = !video.paused;
+            loadAndPlayEpisode(currentEpisode, shouldPlay, true, curPos);
+          }
+        } catch (err) {
+          showToast('退出登录异常');
+        }
+      });
+
+      // 全局快捷键支持
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === drawerSearchInput) {
+          if (e.key === 'Escape') {
+            toggleDrawer(false);
+          }
+          return;
+        }
+
+        switch (e.key) {
+          case ' ':
+            e.preventDefault();
+            btnPlayToggle.click();
+            break;
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+          case 'n':
+          case 'N':
+            e.preventDefault();
+            btnNext.click();
+            break;
+          case 'm':
+          case 'M':
+            e.preventDefault();
+            btnVolumeMute.click();
+            break;
+          case 'l':
+          case 'L':
+            e.preventDefault();
+            toggleDrawer();
+            break;
+          case 'ArrowLeft':
+            e.preventDefault();
+            video.currentTime = Math.max(0, video.currentTime - 10);
+            showToast(`后退 10 秒: ${formatTime(video.currentTime)}`);
+            break;
+          case 'ArrowRight':
+            e.preventDefault();
+            video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+            showToast(`快进 10 秒: ${formatTime(video.currentTime)}`);
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            video.volume = Math.min(1, video.volume + 0.1);
+            updateVolumeUI();
+            showToast(`音量: ${Math.round(video.volume * 100)}%`);
+            break;
+          case 'ArrowDown':
+            e.preventDefault();
+            video.volume = Math.max(0, video.volume - 0.1);
+            updateVolumeUI();
+            showToast(`音量: ${Math.round(video.volume * 100)}%`);
+            break;
+          case 'Escape':
+            if (authModalBackdrop.classList.contains('open')) {
+              e.preventDefault();
+              closeAuthModal();
+              break;
+            }
+            if (catalogDrawer.classList.contains('open')) {
+              e.preventDefault();
+              toggleDrawer(false);
+            }
+            break;
+        }
+      });
+
+      // 初始化放映厅数据
+      async function initTheater() {
+        initDashPlayer();
+
+        // 读取存储偏好
+        try {
+          const savedVol = localStorage.getItem('theater_volume');
+          if (savedVol !== null) {
+            video.volume = parseFloat(savedVol);
+            volumeSlider.value = savedVol;
+          }
+          const savedMode = localStorage.getItem('theater_loop_mode');
+          if (savedMode && ['shuffle', 'sequential', 'single'].includes(savedMode)) {
+            setLoopMode(savedMode);
+          } else {
+            setLoopMode('shuffle');
+          }
+          const savedCat = localStorage.getItem('theater_category');
+          if (savedCat) {
+            activeCategory = savedCat;
+            filterPills.forEach(p => {
+              p.classList.toggle('active', p.dataset.filter === activeCategory);
+            });
+          }
+        } catch (_) {}
+
+        updateVolumeUI();
+        await checkAuthStatus();
+        loaderOverlay.classList.add('active');
+        loaderText.textContent = '正在获取 1999 白噪音剧集总谱...';
+
+        try {
+          const res = await fetch('/api/theater/catalog');
+          const data = await res.json();
+          if (data.code === 0 && Array.isArray(data.data) && data.data.length > 0) {
+            catalog = data.data;
+
+            // 更新药丸计数
+            const countAll = catalog.length;
+            const countAnecdote = catalog.filter(i => i.category === 'anecdote').length;
+            const countEvent = catalog.filter(i => i.category === 'event').length;
+
+            filterPills.forEach(p => {
+              if (p.dataset.filter === 'all') p.textContent = `全库 (${countAll})`;
+              if (p.dataset.filter === 'anecdote') p.textContent = `轶事 (${countAnecdote})`;
+              if (p.dataset.filter === 'event') p.textContent = `活动 (${countEvent})`;
+            });
+
+            // 初始化 Fisher-Yates 洗牌队列
+            resetShuffleQueue(true);
+
+            // 查找起始播放篇章：优先恢复上次保存的篇章与断点秒数
+            const savedId = localStorage.getItem('theater_last_id');
+            let savedResumeTime = 0;
+
+            try {
+              const stateRaw = localStorage.getItem('theater_resume_state');
+              if (stateRaw) {
+                const parsed = JSON.parse(stateRaw);
+                if (parsed && typeof parsed.time === 'number') {
+                  if (!savedId || parsed.id === savedId) {
+                    savedResumeTime = parsed.time;
+                  }
+                }
+              }
+            } catch (_) {}
+
+            // 兜底兼容旧版 theater_last_time
+            if (!savedResumeTime) {
+              const savedTimeStr = localStorage.getItem('theater_last_time');
+              if (savedTimeStr) {
+                savedResumeTime = parseFloat(savedTimeStr) || 0;
+              }
+            }
+
+            let startEpisode = null;
+            if (savedId) {
+              startEpisode = catalog.find(i => i.id === savedId);
+            }
+            if (!startEpisode) {
+              startEpisode = pickNextEpisode();
+              if (startEpisode) {
+                const episodeSpecificTime = localStorage.getItem(`theater_last_time_${startEpisode.id}`);
+                if (episodeSpecificTime) {
+                  savedResumeTime = parseFloat(episodeSpecificTime) || 0;
+                } else {
+                  savedResumeTime = 0;
+                }
+              }
+            } else {
+              const episodeSpecificTime = localStorage.getItem(`theater_last_time_${startEpisode.id}`);
+              if (episodeSpecificTime && !savedResumeTime) {
+                savedResumeTime = parseFloat(episodeSpecificTime) || 0;
+              }
+            }
+
+            if (startEpisode) {
+              loadAndPlayEpisode(startEpisode, true, false, savedResumeTime);
+            }
+          } else {
+            throw new Error(data.error || '获取放映厅目录为空');
+          }
+        } catch (err) {
+          console.error('[Theater Init Error]:', err);
+          loaderText.textContent = `载入剧集失败: ${err.message}，点击屏幕重试`;
+          stage.addEventListener('click', () => location.reload(), { once: true });
+        }
+      }
+
+      // 启动
+      initTheater();
+    })();
+  </script>
+</body>
+</html>

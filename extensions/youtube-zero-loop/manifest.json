@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Loop Cache // 原生零流量循环播放",
+  "version": "1.0.0",
+  "description": "YouTube 原生播放器本地 CacheStorage 零流量循环缓存与 HUD 指示器，支持 1080p/2K/4K 零流量循环播放与自动 LRU 淘汰。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "youtube-loop-cache.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    }
+  ]
+}

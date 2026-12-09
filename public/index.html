@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
+  <title>Pulse Monitor // 个人监控仪表盘</title>
+  <link rel="stylesheet" href="css/variables.css?v=4.8">
+  <link rel="stylesheet" href="css/layout.css?v=5.2">
+  <link rel="stylesheet" href="css/components/bento.css?v=4.8">
+  <link rel="stylesheet" href="css/components/orders.css?v=4.8">
+  <link rel="stylesheet" href="css/components/intelligence.css?v=5.0">
+  <link rel="stylesheet" href="css/components/twitter.css?v=4.9">
+  <link rel="stylesheet" href="css/components/telegram.css?v=4.8">
+  <link rel="stylesheet" href="css/components/ai-digest.css?v=4.8">
+  <link rel="stylesheet" href="css/components/ai-chat.css?v=4.9">
+  <link rel="stylesheet" href="css/components/memos.css?v=5.4">
+  <link rel="stylesheet" href="css/components/todos.css?v=5.5">
+  <link rel="stylesheet" href="css/components/directions.css?v=2.5">
+  <link rel="stylesheet" href="css/components/life.css?v=1">
+  <link rel="stylesheet" href="css/components/chat-pulse.css?v=2.0">
+  <link rel="stylesheet" href="css/components/curated-inbox.css?v=2.0">
+  <link rel="stylesheet" href="css/components/home.css?v=1.4">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="alternate icon" href="favicon.ico">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="top-nav">
+      <!-- View Mode Switcher (Core Trio + Secondary Domain Hub) -->
+      <nav class="view-mode-tabs" aria-label="工作区视图切换">
+        <!-- 1. 个人主页 -->
+        <button id="view-tab-home" class="view-tab-btn" title="个人主页 // 身份档案、核心宣言与数字花园">
+          <span>个人主页</span>
+        </button>
+
+        <!-- 2. 闪念微记 -->
+        <button id="view-tab-memos" class="view-tab-btn" title="闪念微记 // 本地优先、实体打标与瞬时捕获">
+          <span>闪念微记</span>
+          <span id="nav-memos-count-dot" class="orders-count-dot hidden">0</span>
+        </button>
+
+        <!-- 3. 战略方向 -->
+        <button id="view-tab-directions" class="view-tab-btn" title="战略方向 // 商业大局与破局路线">
+          <span>战略方向</span>
+          <span id="nav-directions-count-dot" class="orders-count-dot hidden">0</span>
+        </button>
+
+        <!-- 兼容引用：隐藏的旧待办占位 -->
+        <button id="view-tab-todos" class="view-tab-btn" style="display: none;">
+          <span>行动待办</span>
+          <span id="nav-todos-count-dot" class="orders-count-dot hidden">0</span>
+        </button>
+
+        <!-- 4. 全域工坊下拉菜单 (收纳次频领域：前沿视野、派单大厅、系统运维) -->
+        <div class="nav-domain-hub" id="nav-domain-hub">
+          <button type="button" class="view-tab-btn nav-hub-trigger" id="nav-hub-trigger" title="全域工坊 // 前沿视野、派单大厅与运维">
+            <span>全域工坊</span>
+            <span class="hub-caret">▾</span>
+            <span id="nav-hub-badge" class="orders-count-dot hidden"></span>
+          </button>
+          <div class="nav-hub-dropdown hidden" id="nav-hub-dropdown">
+            <button id="view-tab-monitor" class="hub-menu-item" title="前沿情报视野 // 全局脉冲、精选未读池与原始多源流">
+              <span class="hub-item-label">前沿情报视野</span>
+              <span id="nav-inbox-count-dot" class="hub-item-badge hidden" title="AI 精选未读条目数">0</span>
+            </button>
+            <button id="view-tab-orders" class="hub-menu-item" title="派单情报大厅 // 多模态全自动研判">
+              <span class="hub-item-label">派单情报大厅</span>
+              <span id="nav-orders-count-dot" class="hub-item-badge hidden">0</span>
+            </button>
+            <button id="view-tab-system" class="hub-menu-item" title="资产与系统运维 // 宿主机状态与守护">
+              <span class="hub-item-label">资产与系统运维</span>
+            </button>
+            <a href="/study/" target="_blank" rel="noopener" class="hub-menu-item" title="考研每日综合 // 沉浸式试卷阅读与平板同步" style="text-decoration: none;">
+              <span class="hub-item-label">考研每日综合</span>
+              <span class="hub-item-badge" style="background: rgba(189, 147, 249, 0.2); color: #bd93f9; display: inline-block;">新</span>
+            </a>
+            <a href="/theater.html" target="_blank" rel="noopener" class="hub-menu-item" title="重返未来放映厅 // 1999 白噪音浸润式长流放映" style="text-decoration: none;">
+              <span class="hub-item-label">重返未来放映厅</span>
+              <span class="hub-item-badge" style="background: rgba(255, 184, 119, 0.2); color: #ffb877; display: inline-block;">1999</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Right Status Pills & Sync Action (Single-Row Streamlined) -->
+      <div class="nav-controls">
+        <div id="nav-airport-pills-wrap" class="nav-airport-pills-wrap">
+          <a id="nav-airport-pill" href="https://qe.newssid.com/#/dashboard" target="_blank" rel="noopener" class="status-pill airport-nav-pill" title="SS-ID (IEPL专线) · 点击直达官网用户中心" style="display: none;">
+            <span id="nav-airport-dot" class="pill-dot pill-dot-warning"></span>
+            <span class="pill-text" id="nav-airport-text">SS-ID --</span>
+          </a>
+        </div>
+        <div class="status-pill status-pill-countdown" id="countdown-pill" title="到期后将自动发起一轮静默全量轮询">
+          <span class="pill-dot"></span>
+          <span class="pill-text" id="countdown-text">下次同步: 待定</span>
+        </div>
+        <button id="refresh-btn" class="btn btn-primary btn-sm nav-btn-compact" title="立即发起全量增量同步">
+          <span class="btn-icon">↻</span>
+          <span class="btn-text">同步</span>
+        </button>
+        <div class="status-pill status-pill-backup" id="backup-pill" title="Cloudflare R2 增量备份状态">
+          <span class="pill-dot pill-dot-success" id="backup-dot"></span>
+          <span class="pill-text" id="backup-text">R2 备份: 就绪</span>
+        </div>
+        <button id="backup-btn" class="btn btn-secondary btn-sm nav-btn-compact" title="立即发起 Cloudflare R2 增量云备份">
+          <span class="btn-text">云备份</span>
+        </button>
+      </div>
+    </header>
+
+
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="banner banner-error hidden"></div>
+
+    <!-- Main View 0: 🏠 个人主页 / 数字花园 (About Me & Manifesto) -->
+    <main id="view-home-container" class="workspace-view hidden">
+      <div class="home-layout-container">
+        <!-- Top Hero Profile Card -->
+        <section class="home-hero-card">
+          <div class="home-hero-left">
+            <div class="home-avatar-wrap">
+              <div class="home-avatar-badge" id="home-avatar-badge" title="点击更换头像 Emoji">⚡</div>
+            </div>
+            <div class="home-identity-info">
+              <div class="home-name-row">
+                <h1 class="home-user-name" id="home-user-name" contenteditable="true" spellcheck="false" title="点击直接编辑姓名">渥奇 (Ogee)</h1>
+                <span class="home-status-tag">🟢 在线 / 思考中</span>
+              </div>
+              <div class="home-motto-row" id="home-motto-row">
+                <span class="home-motto-quote">“</span>
+                <span class="home-motto-text" id="home-motto-text" contenteditable="true" spellcheck="false" title="点击直接编辑座右铭">Think faster</span>
+                <span class="home-motto-quote">”</span>
+                <button type="button" class="home-motto-picker-btn" id="home-motto-picker-btn" title="查看名言候选与同义词灵感">💡 换词灵感</button>
+              </div>
+              <div class="home-bio-text" id="home-bio-text" contenteditable="true" spellcheck="false" title="点击直接编辑一句话简介">个人认知中枢 · 数字主权 · 极客工作台</div>
+            </div>
+          </div>
+
+          <!-- Real-time Pulse Telemetry -->
+          <div class="home-hero-telemetry" id="home-hero-telemetry">
+            <div class="telemetry-chip" title="连续开机与系统运行时间">
+              <span class="chip-icon">⏱️</span>
+              <div class="chip-data">
+                <span class="chip-label">运行态</span>
+                <span class="chip-val" id="home-stat-uptime">--</span>
+              </div>
+            </div>
+            <div class="telemetry-chip clickable" id="home-chip-memos" title="点击直达闪念微记">
+              <span class="chip-icon">💡</span>
+              <div class="chip-data">
+                <span class="chip-label">闪念微记</span>
+                <span class="chip-val" id="home-stat-memos">--</span>
+              </div>
+            </div>
+            <div class="telemetry-chip clickable" id="home-chip-directions" title="点击直达战略方向">
+              <span class="chip-icon">🧭</span>
+              <div class="chip-data">
+                <span class="chip-label">战略方向</span>
+                <span class="chip-val" id="home-stat-directions">--</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Content Split (Left: Manifest Editor, Right: Action Router Panel) -->
+        <div class="home-main-split">
+          <!-- Left Column: Main Manifest & About Me Editorial Stage -->
+          <section class="home-manifest-section">
+            <div class="home-manifest-header">
+              <div class="home-manifest-title-row">
+                <span class="manifest-title-icon">📜</span>
+                <h2 class="manifest-title">个人宣言与核心档案 (About Me & Manifest)</h2>
+              </div>
+              <div class="home-autosave-badge" id="home-autosave-badge">已保存</div>
+            </div>
+            <!-- CodeMirror 6 Live Preview Editor Container -->
+            <div class="home-cm6-container" id="home-cm6-container">
+              <!-- CM6 Live Preview attaches here -->
+            </div>
+          </section>
+
+          <!-- Right Column: Home Side Rail (Top: Temporary Todos, Bottom: Daily Routine) -->
+          <aside class="home-side-rail" id="home-side-rail">
+            <!-- 1. Top Section: 临时待办 (Temporary Todos) -->
+            <div class="home-side-card home-quick-todos-card" id="home-quick-todos-card">
+              <div class="side-card-header">
+                <div class="side-card-title-wrap">
+                  <span class="side-card-icon">⚡</span>
+                  <div class="side-card-text">
+                    <h3 class="side-card-title">临时待办</h3>
+                    <span class="side-card-sub">随手记 · 敏捷行动</span>
+                  </div>
+                </div>
+                <span class="todo-badge-count" id="home-todos-count">0 项</span>
+              </div>
+
+              <!-- Quick Add Input Form -->
+              <div class="home-todo-input-wrap">
+                <input type="text" id="home-todo-input" class="home-todo-input" placeholder="记一个临时待办 (按 Enter 提交)..." maxlength="120" autocomplete="off" />
+                <button type="button" id="home-todo-submit-btn" class="home-todo-submit-btn" title="提交待办">＋</button>
+              </div>
+
+              <!-- Todos List Container -->
+              <div class="home-todos-list" id="home-todos-list">
+                <div class="home-todo-empty">加载待办中...</div>
+              </div>
+            </div>
+
+            <!-- 2. Bottom Section: 每日例行 (Daily Routine) -->
+            <div class="home-side-card home-routine-card" id="home-routine-card">
+              <div class="side-card-header">
+                <div class="side-card-title-wrap">
+                  <span class="side-card-icon">🔄</span>
+                  <div class="side-card-text">
+                    <h3 class="side-card-title">每日例行 (Router)</h3>
+                    <span class="side-card-sub">每日必做任务清单 · 可自由编辑</span>
+                  </div>
+                </div>
+                <span class="routine-badge-progress" id="home-routine-progress">0/1 完成</span>
+              </div>
+
+              <div class="routine-tasks-list" id="routine-tasks-list">
+                <!-- Routine Task 01: pulse观察 (核心首项 · 每日接收新信息) -->
+                <div class="routine-task-card routine-task-primary" id="routine-task-intel" data-task-id="intel">
+                  <div class="routine-task-left">
+                    <button type="button" class="routine-checkbox" id="routine-check-intel" data-action="toggle-routine" data-task-id="intel" title="点击标记今日是否已完成脉搏观察" aria-label="标记完成">
+                      <span class="checkbox-tick">✓</span>
+                    </button>
+                    <div class="routine-task-info">
+                      <div class="routine-task-title-row">
+                        <span class="routine-task-title" contenteditable="true" spellcheck="false" data-field="title" data-task-id="intel" title="点击可直接编辑名称">pulse观察</span>
+                        <span class="routine-task-badge">核心日课</span>
+                      </div>
+                      <p class="routine-task-desc" contenteditable="true" spellcheck="false" data-field="desc" data-task-id="intel" title="点击可直接编辑说明">每日接收一次信息，查看脉搏系统最新情报</p>
+                      <div class="routine-task-meta">
+                        <span class="routine-status-dot" id="routine-intel-dot"></span>
+                        <span class="routine-status-text" id="router-intel-metric">待接收 · 实时动态更新中</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="routine-task-action">
+                    <button type="button" class="routine-jump-btn" data-jump="monitor" title="前往脉搏前沿情报视野查看最新动态">
+                      <span>查阅</span>
+                      <span class="jump-arrow">↗</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Add Slot & Inline Form for Routine Tasks -->
+                <div class="routine-add-slot" id="routine-add-slot" title="点击添加新的每日例行任务">
+                  <span class="empty-slot-icon">＋</span>
+                  <span class="empty-slot-text">添加例行任务 (Router)</span>
+                </div>
+                <div class="routine-add-form hidden" id="routine-add-form">
+                  <input type="text" id="routine-add-input" class="routine-add-input" placeholder="输入例行任务名 (按 Enter 提交)..." maxlength="60" autocomplete="off" />
+                  <button type="button" id="routine-add-btn" class="routine-add-submit-btn">添加</button>
+                  <button type="button" id="routine-add-cancel" class="routine-add-cancel-btn">取消</button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Floating Word Inspiration Modal (Curated Motto Gallery) -->
+        <div class="home-motto-modal hidden" id="home-motto-modal">
+          <div class="home-motto-modal-card">
+            <div class="motto-modal-header">
+              <h3>名言灵感画廊 (Motto Gallery & Daily Reflections)</h3>
+              <button type="button" class="motto-modal-close" id="home-motto-modal-close">×</button>
+            </div>
+            <div class="motto-modal-body">
+              <!-- Spotlight Banner (Rotates Daily) -->
+              <div class="motto-spotlight-banner" id="motto-spotlight-banner">
+                <div class="spotlight-header-row">
+                  <span class="spotlight-tag">今日箴言 · Quote of the Day</span>
+                  <span class="spotlight-date" id="motto-spotlight-date">2026-10-31</span>
+                </div>
+                <div class="spotlight-quote" id="motto-spotlight-quote">One mission a day — do what you love</div>
+                <div class="spotlight-sub" id="motto-spotlight-sub">每日聚焦单点，热爱驱动突破 · MrBeast</div>
+                <button type="button" class="spotlight-apply-btn" id="motto-spotlight-apply">设为今日座右铭</button>
+              </div>
+
+              <div class="motto-category">
+                <div class="category-title">核心座右铭与认知哲学 (Core Tenets & Guiding Philosophy)</div>
+                <div class="motto-pills">
+                  <button type="button" class="motto-pill" data-motto="One mission a day — do what you love">One mission a day — do what you love <span>(每日聚焦单点，热爱驱动突破 · MrBeast)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Simple is the best">Simple is the best <span>(极简即至美 · 剥离冗余复杂度，留存核心力量)</span></button>
+                  <button type="button" class="motto-pill" data-motto="As simple as possible, not simpler">As simple as possible, not simpler <span>(尽可能极简，但绝不过简 · 爱因斯坦)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Think faster">Think faster <span>(思考极限速度，决定认知边界与交付质量)</span></button>
+                  <button type="button" class="motto-pill" data-motto="时钟只记录有效时间">时钟只记录有效时间 <span>(拒绝虚浮噪音与表演性忙碌，唯有交付是真实的推进)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Play to think">Play to think <span>(琴键是无需言语的最高维沉思)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Cultivate, don't command">Cultivate, don't command <span>(顺从引导，勿发号施令 · 答案是长出来的)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Flow, don't force">Flow, don't force <span>(顺流而动，切莫强求 · 顺应模型心流)</span></button>
+                  <button type="button" class="motto-pill" data-motto="In the year of our lord 1239">In the year of our lord 1239 <span>(以深时间编年史尺度审视当下，锚定沉静与定力)</span></button>
+                  <button type="button" class="motto-pill" data-motto="She's me">She's me <span>(投射与本真 · 镜象自我)</span></button>
+                </div>
+              </div>
+
+              <div class="motto-category">
+                <div class="category-title">大师实战与第一性原理 (First Principles & Master Lessons)</div>
+                <div class="motto-pills">
+                  <button type="button" class="motto-pill" data-motto="Invert, always invert">Invert, always invert <span>(反向思考，永远反向思考 · 避开愚蠢比追求聪明更重要 · 查理·芒格)</span></button>
+                  <button type="button" class="motto-pill" data-motto="What I cannot create, I do not understand">What I cannot create, I do not understand <span>(凡我不能创造者，我便未能真正理解 · 理查德·费曼)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Stay hungry, stay foolish">Stay hungry, stay foolish <span>(求知若饥，虚心若愚 · 保持原始探索欲 · 史蒂夫·乔布斯)</span></button>
+                  <button type="button" class="motto-pill" data-motto="First principles thinking">First principles thinking <span>(第一性原理 · 剥离类比噪音，回归物理本质推演 · 埃隆·马斯克)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Specific knowledge cannot be taught">Specific knowledge cannot be taught <span>(专精认知不可被机械传授，唯有在实战心流中习得 · 纳瓦尔)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Do things that don't scale">Do things that don't scale <span>(在起步时，亲自做那些无法规模化的笨拙实事 · 保罗·格雷厄姆)</span></button>
+                </div>
+              </div>
+
+              <div class="motto-category">
+                <div class="category-title">行动疾步与交付哲学 (Speed & Shipping Philosophy)</div>
+                <div class="motto-pills">
+                  <button type="button" class="motto-pill" data-motto="Think deeper, Ship faster">Think deeper, Ship faster <span>(深思破局，疾速交付)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Ship faster">Ship faster <span>(交付第一，击穿一切犹豫)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Build faster">Build faster <span>(少空想，快构建 · 以物理落盘代码为准)</span></button>
+                  <button type="button" class="motto-pill" data-motto="See clear, Move fast">See clear, Move fast <span>(看清本质，极速行动)</span></button>
+                  <button type="button" class="motto-pill" data-motto="Fast Forward">Fast Forward <span>(极简快进，向前跃迁)</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Main View 1: 💼 派单情报大厅 (全屏满屏沉浸展示) -->
+    <main id="view-orders-container" class="workspace-view hidden">
+      <!-- Section: WeChat Orders Live Hall -->
+      <section class="bento-card orders-section-full">
+        <div class="card-header">
+          <div class="header-title">
+            <span class="icon-tag">🔥</span>
+            <div>
+              <h3>派单群情报大厅 // 多模态全自动研判 (Live Orders)</h3>
+              <span class="subtext">自动监听派单包，实时解密 Word 与原图，Gemini 3.8 Flash 深度分析 (0销售废话)</span>
+            </div>
+          </div>
+          <div class="orders-header-actions">
+            <div class="filter-tabs">
+              <button class="filter-tab active" data-days="1">今日新单</button>
+              <button class="filter-tab" data-days="3">近3天</button>
+              <button class="filter-tab" data-days="7">近7天</button>
+              <button class="filter-tab" data-days="30">全部历史</button>
+            </div>
+            <span id="orders-count-badge" class="badge badge-info">今日: 0 单 | 近7天: 0 单</span>
+          </div>
+        </div>
+
+        <div id="orders-cards-container" class="orders-grid">
+          <div class="loading-placeholder">正在同步最新派单数据...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Main View 2: 🌐 监控与资讯视野 (Steam工坊 & 周刊 & 社区 & 运行日志) -->
+    <main id="view-monitor-container" class="workspace-view active">
+      <div class="dashboard-grid">
+
+      <!-- Section 1: Asymmetric 2-Column Intelligence Split Layout -->
+      <div class="intel-split-layout">
+        <div class="intel-col-main">
+        <!-- Section: 𝕏 (Twitter) Intel Outpost Card -->
+        <section class="bento-card twitter-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag twitter-icon-tag">𝕏</span>
+              <div>
+                <h2 id="twitter-feed-title">X 动态流</h2>
+                <span class="subtext">游戏引擎 · AI Agent · CG 创意 · 日常随笔实时流</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="twitter-badge" class="badge badge-success">等待采集状态</span>
+              <a href="https://x.com/home" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">直达 𝕏 ↗</a>
+            </div>
+          </div>
+          <div class="twitter-body" id="twitter-content">
+            <div class="loading-placeholder">正在同步 X 前沿动向...</div>
+          </div>
+        </section>
+
+        <!-- Section: Social Recommendation Stream (抖音 · 小红书 · B站 推荐流) -->
+        <section class="bento-card social-stream-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag" style="background: rgba(236, 72, 153, 0.15); color: #f472b6;">🎵</span>
+              <div>
+                <h2>社媒推荐流 (抖音 · 小红书 · B站)</h2>
+                <span class="subtext">全网实时科技热点 · 独立创作者推荐流 · 点击⚡一键提炼 SOP 晋升精品库</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="social-stream-badge" class="badge badge-info">0 条动态</span>
+              <button id="social-stream-refresh-btn" class="btn btn-secondary btn-sm" title="立即同步抖音、小红书与B站推荐流">🔄 实时同步</button>
+              <a href="https://www.douyin.com" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">抖音 ↗</a>
+              <a href="https://www.xiaohongshu.com/explore" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">小红书 ↗</a>
+              <a href="https://www.bilibili.com" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">B站 ↗</a>
+            </div>
+          </div>
+          <div class="telegram-category-bar social-category-bar">
+            <button class="social-tab telegram-tab active" data-platform="all">全部推荐</button>
+            <button class="social-tab telegram-tab" data-platform="douyin">🎵 抖音</button>
+            <button class="social-tab telegram-tab" data-platform="xiaohongshu">📕 小红书</button>
+            <button class="social-tab telegram-tab" data-platform="bilibili">📺 B站</button>
+          </div>
+          <div class="telegram-body" id="social-stream-content">
+            <div class="loading-placeholder">正在同步抖音、小红书与B站推荐流...</div>
+          </div>
+        </section>
+
+        <!-- Section: GCORES (机核网游戏资讯、深度文章与 Gadio 电台) -->
+        <section class="bento-card gcores-card" id="gcores-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag" style="background: rgba(239, 68, 68, 0.15); color: #f87171; font-weight: 700;">G</span>
+              <div>
+                <h2>机核 GCORES</h2>
+                <span class="subtext">游戏资讯 · 深度长文 · Gadio 电台时间轴与按需转录</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="gcores-count-badge" class="badge badge-success">-- 条资讯</span>
+              <a href="https://www.gcores.com/news" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">直达机核 ↗</a>
+            </div>
+          </div>
+          <div class="gamedev-category-bar gcores-category-bar">
+            <button class="gamedev-tab active" data-gcores-tab="all">全部</button>
+            <button class="gamedev-tab" data-gcores-tab="news">游戏资讯</button>
+            <button class="gamedev-tab" data-gcores-tab="weeklyRadios">核周报</button>
+            <button class="gamedev-tab" data-gcores-tab="articles">深度文章</button>
+            <button class="gamedev-tab" data-gcores-tab="radios">Gadio 电台</button>
+          </div>
+          <div class="gcores-body" id="gcores-content">
+            <div class="loading-placeholder">正在同步机核资讯与 Gadio 电台...</div>
+          </div>
+        </section>
+
+        </div> <!-- end .intel-col-main -->
+
+        <div class="intel-col-side">
+        <!-- Section: Upwork Market & Secular Ukiyo-e Card -->
+        <section class="bento-card upwork-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">💼</span>
+              <div>
+                <h2>Upwork 商业公海冷暖</h2>
+                <span class="subtext">实盘资本防御 · 世俗浮世绘 · 跨境交易微观需求</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="upwork-connects-badge" class="badge badge-success">70 Connects 满仓</span>
+              <span id="upwork-count-badge" class="badge badge-warning">-- 篇标的</span>
+              <a href="https://www.upwork.com/nx/search/jobs/?sort=recency" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">直达公海 ↗</a>
+            </div>
+          </div>
+          <div class="upwork-body" id="upwork-content">
+            <div class="loading-placeholder">正在同步公海商机与世俗标的...</div>
+          </div>
+        </section>
+
+        <!-- Section: Gamedev & Engine Intelligence Card -->
+        <section class="bento-card gamedev-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">🎮</span>
+              <div>
+                <h2>独立游戏与引擎前沿</h2>
+                <span class="subtext">IndieNova 独游 · Godot / Unity / UE 架构 · 小黑盒与 Reddit 热议</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="gamedev-count-badge" class="badge badge-success">-- 篇前沿文章</span>
+              <a href="https://indienova.com" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">IndieNova ↗</a>
+            </div>
+          </div>
+          <div class="gamedev-category-bar">
+            <button class="gamedev-tab active" data-cat="all">全部前沿</button>
+            <button class="gamedev-tab" data-cat="indienova">🎮 IndieNova</button>
+            <button class="gamedev-tab" data-cat="godot">🤖 Godot</button>
+            <button class="gamedev-tab" data-cat="unity">🧊 Unity</button>
+            <button class="gamedev-tab" data-cat="ue">⚡ 虚幻 UE</button>
+            <button class="gamedev-tab" data-cat="xiaoheihe">⬛ 小黑盒</button>
+            <button class="gamedev-tab" data-cat="reddit">👾 Reddit</button>
+          </div>
+          <div class="gamedev-body" id="gamedev-content">
+            <div class="loading-placeholder">正在同步独立游戏与引擎前沿...</div>
+          </div>
+        </section>
+
+        <!-- Section: Telegram Intel Outpost Card -->
+        <section class="bento-card telegram-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag telegram-icon-tag">✈️</span>
+              <div>
+                <h2>Telegram 前沿情报</h2>
+                <span class="subtext">在花科技圈 · 黑科技资源 · 少数派 · 移民线报 实时广播流</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="telegram-badge" class="badge badge-success">🟢 频道实时</span>
+              <a href="https://web.telegram.org/k/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">直达 Telegram ↗</a>
+            </div>
+          </div>
+          <div class="telegram-category-bar">
+            <button class="telegram-tab active" data-cat="all">全部频道</button>
+            <button class="telegram-tab" data-cat="zaihuapd">🎗️ 在花科技圈</button>
+            <button class="telegram-tab" data-cat="kkaifenxiang">💻 黑科技资源</button>
+            <button class="telegram-tab" data-cat="sspai">⚡ 少数派</button>
+            <button class="telegram-tab" data-cat="yiminxianbao">🌍 移民线报</button>
+          </div>
+          <div class="telegram-body" id="telegram-content">
+            <div class="loading-placeholder">正在同步 Telegram 频道动向...</div>
+          </div>
+        </section>
+
+        <!-- Section: LINUX DO Community Card -->
+        <section class="bento-card linuxdo-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">🐧</span>
+              <div>
+                <h2>LINUX DO 社区热点</h2>
+                <span class="subtext">AI 逆向与白嫖 · 开源部署 · 极客工具与安全实践高赞帖</span>
+              </div>
+            </div>
+            <div class="header-badges">
+              <span id="linuxdo-count-badge" class="badge badge-warning">-- 篇热帖</span>
+              <a href="https://linux.do" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">直达社区 ↗</a>
+            </div>
+          </div>
+          <div class="linuxdo-body" id="linuxdo-content">
+            <div class="loading-placeholder">正在同步 LINUX DO 社区热帖...</div>
+          </div>
+        </section>
+
+        <!-- Section: 💬 社群与通信情报 (Chat Pulse) Card -->
+        <section id="chat-pulse-card" class="bento-card chat-pulse-card">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag chat-pulse-icon-tag">💬</span>
+              <div>
+                <h2>社群通信情报 (Chat Pulse)</h2>
+                <span class="subtext">微信与QQ社群热议 · 极客议题热榜 · 智能提炼实证情报</span>
+              </div>
+            </div>
+            <div class="chat-pulse-header-actions">
+              <div id="chat-pulse-wechat-pill" class="channel-pill offline" title="WeFlow 5031">
+                <span class="channel-pill-dot"></span>
+                <span id="chat-pulse-wechat-text">⚪ 微信检测中</span>
+              </div>
+              <div id="chat-pulse-qq-pill" class="channel-pill offline" title="NapCat 36099">
+                <span class="channel-pill-dot"></span>
+                <span id="chat-pulse-qq-text">⚪ QQ 检测中</span>
+              </div>
+              <span id="chat-pulse-updated-badge" class="badge badge-info">⏱️ --</span>
+              <button id="chat-pulse-sync-btn" class="btn btn-secondary btn-sm" title="快速拉取最新消息并更新态势 (0 Token)">
+                <span>🔄 同步</span>
+              </button>
+              <button id="chat-pulse-synth-btn" class="btn-synth" title="即时抓取微信与QQ并触发 Gemini 3.8 Flash 研判">
+                <span id="chat-pulse-synth-icon" class="synth-icon">⚡</span>
+                <span class="btn-text">立即研判</span>
+              </button>
+            </div>
+          </div>
+          <div id="chat-pulse-tabs-bar" class="chat-pulse-tabs-bar">
+            <button class="chat-pulse-tab active" data-tab="all">🔥 全部</button>
+            <button class="chat-pulse-tab" data-tab="dev">🛠️ 研发引擎</button>
+            <button class="chat-pulse-tab" data-tab="ai">🤖 AI创作</button>
+            <button class="chat-pulse-tab" data-tab="ops">💼 运维业务</button>
+            <button class="chat-pulse-tab" data-tab="action">🎯 待办跟进</button>
+            <button class="chat-pulse-tab" data-tab="tool">🔗 工具开源</button>
+          </div>
+          <div id="chat-pulse-summary-banner" class="chat-pulse-summary-banner hidden">
+            <span class="summary-icon">💡</span>
+            <span id="chat-pulse-summary-text" class="summary-text"></span>
+          </div>
+          <div id="chat-pulse-content" class="chat-pulse-body">
+            <div class="loading-placeholder">正在加载社群通信态势...</div>
+          </div>
+        </section>
+
+        </div> <!-- end .intel-col-side -->
+      </div> <!-- end .intel-split-layout -->
+
+      </div> <!-- end .dashboard-grid -->
+    </main>
+
+    <!-- Main View 3: ⚙️ 资产与系统运维 (Steam工坊 & YouTube & 网关服务 & 运行流水) -->
+    <main id="view-system-container" class="workspace-view hidden">
+      <div class="dashboard-grid">
+
+        <!-- Section: Services Mesh Row (Airport & YouTube First, ChatGPT2API & AIStudio Together) -->
+        <div class="services-mesh-row">
+          <!-- 1. Airport Traffic Card (双机场全量并发监控) -->
+          <section class="bento-card airport-card dual-mode">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag airport-icon-tag" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">✈️</span>
+                <div>
+                  <h2 id="airport-name">节点流量与配额监控</h2>
+                  <span id="airport-source-subtext" class="subtext">多节点 IEPL 专线与订阅协议实时直连 · 双通道并发对账</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="airport-global-badge" class="badge badge-success">🟢 2 个节点均在线</span>
+                <span id="airport-total-remaining-badge" class="badge badge-info" style="font-family: var(--font-mono, monospace);">共 -- GB</span>
+              </div>
+            </div>
+            
+            <!-- Dual Airport Parallel Container -->
+            <div id="airport-dual-container" class="dual-airport-grid">
+              <div class="loading-placeholder">正在同步节点数据...</div>
+            </div>
+          </section>
+
+
+          <!-- 2. YouTube Creator Growth Card (YouTube) -->
+          <section class="bento-card youtube-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag yt-icon-tag">▶️</span>
+                <div>
+                  <h2>YouTube 频道成长监控</h2>
+                  <span id="youtube-channel-name" class="subtext">Unen Eich // 创作者核心时长与完播看板</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="youtube-subs-badge" class="badge badge-danger">4 位订阅者</span>
+                <a id="youtube-studio-btn" href="https://studio.youtube.com/channel/UCvSn-hZ5qNGLRc5G0DJyyZg" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">创作者后台 ↗</a>
+              </div>
+            </div>
+            <div class="youtube-body" id="youtube-content">
+              <div class="loading-placeholder">正在同步频道数据...</div>
+            </div>
+          </section>
+
+          <!-- 2.5 YouTube 离线流媒体网关 (本地端口 3600) -->
+          <section class="bento-card yt-offline-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag yt-offline-icon-tag" style="background: rgba(239, 68, 68, 0.15); color: #f87171; font-weight: 700; font-size: 0.85rem;">YT</span>
+                <div>
+                  <h2>YouTube 离线流媒体网关</h2>
+                  <span class="subtext">本地端口 3600 // 零代理流量 · W3C 流捕获 · HTTP 206 断点分片</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="yt-offline-status-badge" class="badge badge-success">监听就绪 (3600)</span>
+                <button id="yt-offline-open-dir-btn" class="btn btn-secondary btn-sm" title="在资源管理器中打开离线缓存目录">打开物理目录 ↗</button>
+                <button id="yt-offline-refresh-btn" class="btn btn-secondary btn-sm" title="刷新本地离线列表">刷新</button>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">服务状态</span>
+                <span id="yt-offline-service-status" class="stat-pill-val" style="color: #34d399;">正常在线</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">已缓存曲目</span>
+                <span id="yt-offline-total-count" class="stat-pill-val">-- 首</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">总磁盘占用</span>
+                <span id="yt-offline-total-bytes" class="stat-pill-val">-- MB</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">分发协议</span>
+                <span class="stat-pill-val" style="color: #60a5fa;">HTTP 206 局部流</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">物理路径</span>
+                <span class="stat-pill-val" style="font-size: 0.8rem; color: #94a3b8; font-family: var(--font-mono, monospace);">data/youtube-offline</span>
+              </div>
+            </div>
+            <div class="yt-offline-list-wrap" style="margin-top: 12px;">
+              <div class="yt-offline-list-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.78rem; color: #94a3b8;">
+                <span>已持久化离线曲目列表</span>
+                <span id="yt-offline-list-summary">共 -- 项</span>
+              </div>
+              <div id="yt-offline-items-list" class="yt-offline-items-list" style="display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;">
+                <div class="loading-placeholder">正在同步离线曲目数据...</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. ChatGPT2API Card (pt / ChatGPT2API 网关守护) -->
+          <section class="bento-card chatgpt2api-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag chatgpt-icon-tag">🤖</span>
+                <div>
+                  <h2>ChatGPT2API 网关守护</h2>
+                  <span id="chatgpt2api-subtitle" class="subtext">本地端口 3000 // 账号池轮转 & 故障自动恢复</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="chatgpt2api-status-badge" class="badge badge-success">🟢 运行正常</span>
+                <button id="chatgpt2api-heal-btn" class="btn btn-secondary btn-sm" title="重启刷新服务连接">⚡ 重启服务</button>
+                <a href="http://127.0.0.1:3000" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">管理后台 ↗</a>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">服务版本</span>
+                <span id="chatgpt2api-version" class="stat-pill-val">v3.2.3</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">响应时延</span>
+                <span id="chatgpt2api-latency" class="stat-pill-val">-- ms</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">可用免费号</span>
+                <span id="chatgpt2api-accounts-count" class="stat-pill-val">7 / 7</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">Plus 号状态</span>
+                <span id="chatgpt2api-plus-status" class="stat-pill-val" style="color: #60a5fa;">🛡️ 已停用保护</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Gemini 逆向反代服务 (端口 8300) -->
+          <section class="bento-card gemini-proxy-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag gemini-icon-tag" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">✨</span>
+                <div>
+                  <h2 id="gemini-proxy-card-title">Gemini 逆向反代服务</h2>
+                  <span id="gemini-proxy-card-subtext" class="subtext">本地端口 8300 // 网页端无感逆向 · 10账号轮询 · 零限额</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="gemini-proxy-status-badge" class="badge badge-info">🟢 监听中</span>
+                <button id="gemini-proxy-restart-btn" class="btn btn-secondary btn-sm" title="一键热重启本地反代引擎">⚡ 立即重启</button>
+                <a id="gemini-proxy-panel-link" href="http://127.0.0.1:8300" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">服务面板 ↗</a>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">服务状态</span>
+                <span id="gemini-proxy-status-val" class="stat-pill-val">在线</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">响应时延</span>
+                <span id="gemini-proxy-latency-val" class="stat-pill-val">-- ms</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">运行时间</span>
+                <span id="gemini-proxy-uptime-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">默认模型</span>
+                <span class="stat-pill-val" style="color: #a78bfa;">Gemini 3.8 Flash</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">账号池健康</span>
+                <span id="gemini-proxy-pool-val" class="stat-pill-val" style="color: #34d399;">--</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4.5 Google AI Studio 原生服务 (端口 7860) -->
+          <section class="bento-card aistudio-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag aistudio-icon-tag" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">⚡</span>
+                <div>
+                  <h2 id="aistudio-card-title">Google AI Studio 原生服务</h2>
+                  <span id="aistudio-card-subtext" class="subtext">本地端口 7860 // Camoufox 浏览器引擎 · 原生 API 代理</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="aistudio-status-badge" class="badge badge-info">🟢 监听中</span>
+                <button id="aistudio-restart-btn" class="btn btn-secondary btn-sm" title="一键热重启 AI Studio 引擎">⚡ 立即重启</button>
+                <a id="aistudio-panel-link" href="http://127.0.0.1:7860" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">服务面板 ↗</a>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">服务状态</span>
+                <span id="aistudio-status-val" class="stat-pill-val">在线</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">响应时延</span>
+                <span id="aistudio-latency-val" class="stat-pill-val">-- ms</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">运行时间</span>
+                <span id="aistudio-uptime-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">默认模型</span>
+                <span class="stat-pill-val" style="color: #60a5fa;">Gemini 3.8 Flash</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">浏览器会话</span>
+                <span id="aistudio-browser-val" class="stat-pill-val" style="color: #34d399;">🟢 鉴权鲜活</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4.6 Chrome DevTools 网关守护 (端口 13579) -->
+          <section class="bento-card chrome-bridge-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag chrome-bridge-icon-tag" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8; font-weight: 700; font-size: 0.85rem;">CDP</span>
+                <div>
+                  <h2 id="chrome-bridge-card-title">Chrome DevTools 网关守护</h2>
+                  <span id="chrome-bridge-card-subtext" class="subtext">本地端口 13579 // 宿主机持久 WebSocket · 零弹窗自动握手 · 多任务信道复用</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="chrome-bridge-status-badge" class="badge badge-info">监听中</span>
+                <button id="chrome-bridge-restart-btn" class="btn btn-secondary btn-sm" title="一键热重启 Chrome DevTools 网关">重启服务</button>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">网关状态</span>
+                <span id="chrome-bridge-status-val" class="stat-pill-val">在线</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">响应时延</span>
+                <span id="chrome-bridge-latency-val" class="stat-pill-val">-- ms</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">运行时间</span>
+                <span id="chrome-bridge-uptime-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">Chrome 宿主</span>
+                <span id="chrome-bridge-chrome-val" class="stat-pill-val" style="color: #38bdf8;">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">握手通道</span>
+                <span id="chrome-bridge-mode-val" class="stat-pill-val" style="color: #34d399;">WebSocket 常驻</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4.8 社群通信网关守护 (WeFlow 5031 & NapCat 36099) -->
+          <section id="chat-mesh-card" class="bento-card chat-mesh-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag chat-mesh-icon-tag" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">网关</span>
+                <div>
+                  <h2>社群通信网关守护</h2>
+                  <span id="chat-mesh-subtext" class="subtext">本地端口 5031 / 36099 // 微信白名单监听 · QQ (828709611) OneBot 11 注入网关</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="chat-mesh-wechat-badge" class="badge badge-success">微信在线 (5031)</span>
+                <span id="chat-mesh-qq-badge" class="badge badge-warning">QQ 监听就绪</span>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">微信 WeFlow</span>
+                <span id="chat-mesh-wechat-status" class="stat-pill-val" style="color: #34d399;">在线 (5031)</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">QQ NapCat</span>
+                <span id="chat-mesh-qq-status" class="stat-pill-val">待启动 (36099)</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">微信白名单目标</span>
+                <span id="chat-mesh-whitelist-count" class="stat-pill-val" style="color: #60a5fa;" title="已配置白名单">-- 个高权目标</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">QQ 监听目标</span>
+                <span id="chat-mesh-qq-target" class="stat-pill-val" style="color: #a78bfa;">群 828709611</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">最新研判延迟</span>
+                <span id="chat-mesh-latency" class="stat-pill-val">-- ms</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">已抓取消息总量</span>
+                <span id="chat-mesh-total-msgs" class="stat-pill-val">-- 条</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Host & Daemon Sentinel Card (宿主机运行态与孤儿进程守护) -->
+          <section class="bento-card host-sentinel-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag host-icon-tag" style="background: rgba(14, 165, 233, 0.15); color: #0ea5e9;">💻</span>
+                <div>
+                  <h2>宿主机与孤儿进程守护</h2>
+                  <span class="subtext">系统连续运行态 // 虚拟内存水位与后台孤儿进程自动回收</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="host-sentinel-badge" class="badge badge-success">🟢 运行良好</span>
+                <button id="host-reset-voice-btn" class="btn btn-secondary btn-sm" title="一键重置 TextInputHost 与音频输入堆栈，释放 400MB+ 内存并解除长期录音对声卡缓冲区的占用">🎙️ 重置语音栈</button>
+                <button id="host-reset-dwm-btn" class="btn btn-secondary btn-sm" title="秒级重置 DWM 桌面合成器与显存队列，恢复 144Hz 拖拽丝滑感 (屏幕黑闪0.3秒，全窗口保留)">🪟 恢复流畅度</button>
+                <button id="host-reap-btn" class="btn btn-secondary btn-sm" title="一键收割后台游离的孤儿进程树">⚡ 立即清理</button>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">连续开机</span>
+                <span id="host-uptime-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">虚拟内存提交</span>
+                <span id="host-commit-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">物理可用内存</span>
+                <span id="host-freeram-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">语音输入栈 (Win+H)</span>
+                <span id="host-voicestack-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">C 盘可用空间</span>
+                <span id="host-disk-val" class="stat-pill-val" style="color: #10b981;">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">上次清理记录</span>
+                <span id="host-reap-log-val" class="stat-pill-val" style="color: #10b981;">--</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="bento-card display-probe-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">🖥️</span>
+                <div>
+                  <h2>画面冻结诊断</h2>
+                <span class="subtext">后台自动记录 CPU、显卡和 Windows 事件；静默冻结需要结合时间线分析</span>
+                </div>
+              </div>
+              <span id="display-probe-badge" class="badge badge-warning">检测中</span>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill"><span class="stat-pill-label">最后心跳</span><span id="display-probe-heartbeat" class="stat-pill-val">--</span></div>
+              <div class="stat-pill"><span class="stat-pill-label">最近采样间隔</span><span id="display-probe-gap" class="stat-pill-val">--</span></div>
+              <div class="stat-pill"><span class="stat-pill-label">CPU 使用率</span><span id="display-probe-cpu" class="stat-pill-val">--</span></div>
+              <div class="stat-pill"><span class="stat-pill-label">显卡使用率</span><span id="display-probe-gpu" class="stat-pill-val">--</span></div>
+              <div class="stat-pill"><span class="stat-pill-label">异常心跳间隔</span><span id="display-probe-gaps" class="stat-pill-val">--</span></div>
+              <div class="stat-pill"><span class="stat-pill-label">已自动捕获系统事件</span><span id="display-probe-event-count" class="stat-pill-val">--</span></div>
+            </div>
+            <div id="display-probe-evidence" class="display-probe-evidence">采样和事件自动保存在本机，无需点击记录。</div>
+          </section>
+
+          <!-- 6. Cloudflare R2 Cloud Backup Card (多模态资产与知识库云备份) -->
+          <section class="bento-card backup-mesh-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag backup-icon-tag" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">☁️</span>
+                <div>
+                  <h2>Cloudflare R2 增量云备份</h2>
+                  <span class="subtext">亚太存储桶 pulse-backup // 考研知识库、Memos 与 SQLite 一致性快照</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="mesh-backup-badge" class="badge badge-success">🟢 正常就绪</span>
+                <button id="mesh-backup-trigger-btn" class="btn btn-secondary btn-sm" title="立即发起增量同步">⚡ 立即同步</button>
+                <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">CF 控制台 ↗</a>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">存储桶 (Region)</span>
+                <span id="mesh-backup-bucket-val" class="stat-pill-val" style="color: #f97316;">pulse-backup (APAC)</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">上次同步时间</span>
+                <span id="mesh-backup-time-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">云端同步资产</span>
+                <span id="mesh-backup-count-val" class="stat-pill-val">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">自动备份周期</span>
+                <span id="mesh-backup-interval-val" class="stat-pill-val" style="color: #10b981;">每 24 小时 (静默)</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 7. Mouse Wheel Hardware Guard & Anomaly Audit Card (硬件输入防抖盾与全息审计探针) -->
+          <section class="bento-card mouse-guard-mesh-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="icon-tag mouse-guard-icon-tag" style="background: rgba(168, 85, 247, 0.15); color: #a855f7;">🖱️</span>
+                <div>
+                  <h2>鼠标硬件输入防抖盾</h2>
+                  <span class="subtext">Win32 WH_MOUSE_LL 消息过滤 // 雷柏 VT9 MAX 硬件暴冲与反跳拦截</span>
+                </div>
+              </div>
+              <div class="header-badges">
+                <span id="mouse-guard-badge" class="badge badge-success">🟢 守护中</span>
+                <button id="mouse-guard-claim-btn" class="btn btn-secondary btn-sm" title="一键生成并复制三包维权实锤证据函">📋 维权工单</button>
+                <button id="mouse-guard-restart-btn" class="btn btn-secondary btn-sm" title="热重启底层 Win32 防抖钩子进程">⚡ 重新校准</button>
+                <a href="/api/mouse-guard/log" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" title="查看原始全息审计日志">原始日志 ↗</a>
+              </div>
+            </div>
+            <div class="services-stats-grid">
+              <div class="stat-pill">
+                <span class="stat-pill-label">硬件设备 / 状态</span>
+                <span id="mouse-guard-device-val" class="stat-pill-val" style="color: #c084fc;">雷柏 VT9 MAX (返修未除障)</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">累计拦截异常</span>
+                <span id="mouse-guard-count-val" class="stat-pill-val" style="color: #10b981;">-- 次</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">暴冲历史峰值</span>
+                <span id="mouse-guard-peak-val" class="stat-pill-val" style="color: #ef4444;">--</span>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-pill-label">最近拦截事件</span>
+                <span id="mouse-guard-last-val" class="stat-pill-val">--</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Section: Steam Workshop Cards (放在后面) -->
+        <section class="section-full">
+          <div class="section-title-wrap">
+            <div class="title-with-icon">
+              <span class="icon-tag">🎮</span>
+              <div>
+                <h2>Steam 创意工坊监控</h2>
+                <span class="subtext">自动定时轮询调度中 // 数据源直接对接 Steam 官方底层存储</span>
+              </div>
+            </div>
+            <button id="add-item-modal-btn" class="btn btn-secondary btn-sm">+ 添加新监控项</button>
+          </div>
+
+          <div id="steam-cards-container" class="steam-grid">
+            <!-- Cards injected by app.js -->
+            <div class="loading-placeholder">正在加载创意工坊数据...</div>
+          </div>
+        </section>
+
+        <!-- Section: Background Activity Stream -->
+        <section class="bento-card activity-section">
+          <div class="card-header">
+            <div class="header-title">
+              <span class="icon-tag">📜</span>
+              <div>
+                <h3>后台自动运行流水 (Live Heartbeat Logs)</h3>
+                <span class="subtext">真实后台调度记录，每一笔更新均透明留痕</span>
+              </div>
+            </div>
+            <span id="refresh-count-badge" class="badge">已自动调度: 0 次</span>
+          </div>
+          <div id="activity-log-stream" class="log-stream-box">
+            <div class="log-item">正在等待后台首次调度...</div>
+          </div>
+        </section>
+
+      </div> <!-- end .dashboard-grid -->
+    </main>
+
+    <!-- Main View 4: 💡 闪念微记工作台 (流式认知流 + 三重视角 + 平铺可折叠侧栏) -->
+    <main id="view-memos-container" class="workspace-view hidden">
+      <div class="memos-workspace">
+        <!-- 可折叠桌面平铺侧栏 (目录树与实体库) -->
+        <aside id="memos-taxonomy-drawer" class="memos-taxonomy-drawer">
+          <div class="memos-drawer-header">
+            <div class="memos-drawer-title">
+              <span class="icon">📁</span>
+              <span>分类体系与实体</span>
+            </div>
+            <button id="memos-drawer-close-btn" class="memos-drawer-close-btn" title="折叠侧栏 (◫)">✕</button>
+          </div>
+
+          <div class="memos-drawer-tab-switch">
+            <button id="tax-tab-tree-btn" class="tax-tab-btn active" title="层级分类体系树">📁 目录树</button>
+            <button id="tax-tab-entities-btn" class="tax-tab-btn" title="按实体聚类浏览笔记">🏷️ 实体库</button>
+          </div>
+
+          <div class="memos-drawer-body">
+            <!-- Tree View Mode -->
+            <div id="tax-tree-view-container">
+              <button id="tax-filter-all-btn" class="tax-all-filter-btn active">
+                <span>📑 全部闪念卡片</span>
+                <span id="tax-total-count" class="tax-count-badge">0</span>
+              </button>
+              <div id="tax-tree-content" class="tax-tree-content">
+                <div class="loading-placeholder">正在加载分类体系...</div>
+              </div>
+            </div>
+
+            <!-- Autonomous Entity Dossier View Mode -->
+            <div id="tax-entities-view-container" class="memos-entities-wrap hidden">
+              <div class="entities-lead-info">
+                <span class="entities-lead-badge">实体索引</span>
+                <span class="entities-lead-text">归纳作品、人物、技术与核心概念</span>
+              </div>
+              <div id="tax-entities-content" class="entities-groups-list">
+                <div class="loading-placeholder">正在加载实体数据...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="memos-drawer-footer">
+            <button id="btn-open-tax-md-modal" class="memos-drawer-footer-btn" type="button" title="自定义分类体系 Markdown 规则">
+              <span>⚙️ 自定义分类规则</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- 闪念创作区与认知流 (主工作台) -->
+        <section class="memos-main-stream">
+          
+          <!-- Stream Perspective Navigation (三重视角切换条) -->
+          <div class="memos-perspective-bar">
+            <div class="memos-perspective-tabs">
+              <button class="perspective-tab-btn active" data-perspective="all" title="查看全部内容 (默认展示全部，不隐藏任何内容)">
+                <span class="icon">🌐</span>
+                <span class="label">全部</span>
+                <span id="perspective-count-all" class="perspective-count">0</span>
+              </button>
+              <button class="perspective-tab-btn" data-perspective="captures" title="仅查看手机同步的自动捕获 (Mihon漫画/起点读书)">
+                <span class="icon">⚡</span>
+                <span class="label">捕获</span>
+                <span id="perspective-count-captures" class="perspective-count">0</span>
+              </button>
+              <button class="perspective-tab-btn" data-perspective="thoughts" title="查看主动思考（人类手写 + AI代写）">
+                <span class="icon">💡</span>
+                <span class="label">思考</span>
+                <span id="perspective-count-thoughts" class="perspective-count">0</span>
+              </button>
+              <!-- 思考子标签：平时默认显示全部，特殊情况单独筛选 -->
+              <div id="thoughts-sub-perspective" class="thoughts-sub-tabs hidden">
+                <button class="sub-tab-btn active" data-sub="all" title="展示全部思考 (人类手写 + AI代写)">全部</button>
+                <button class="sub-tab-btn" data-sub="human" title="仅看人类手写随笔">✍️ 人类</button>
+                <button class="sub-tab-btn" data-sub="ai" title="仅看 AI 深度代写档案">🤖 AI代写</button>
+              </div>
+            </div>
+            <div class="perspective-right-actions">
+              <button id="btn-toggle-tax-drawer" class="btn-tax-drawer-toggle" type="button" title="点击折叠/展开分类体系侧栏">
+                <span class="icon">◫</span>
+                <span>分类侧栏</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Composer Card (输入框常驻顶部) -->
+          <div class="memos-composer-card">
+            <div class="composer-meta-row">
+              <div class="composer-category-select-wrap" id="composer-category-select-wrap">
+                <span class="composer-cat-label">分类(多选):</span>
+                <div id="composer-cat-chips" class="composer-cat-chips"></div>
+                <div class="composer-cat-autocomplete-wrap">
+                  <input id="memo-input-category" class="composer-cat-input" type="text" autocomplete="off" value="" placeholder="+ 点选或输入分类/标签 (支持多选与自动匹配)...">
+                  <div id="memo-cat-dropdown" class="memo-autocomplete-dropdown hidden"></div>
+                </div>
+              </div>
+              <div class="composer-meta-right">
+                <div id="composer-source-ref-badge" class="composer-source-ref-badge hidden">
+                  <span class="source-icon">🔗</span>
+                  <span id="composer-source-ref-text">关联情报</span>
+                  <button id="composer-source-ref-clear" style="background:none;border:none;color:#38bdf8;cursor:pointer;margin-left:4px;">✕</button>
+                </div>
+                <div class="composer-mode-tabs">
+                  <button id="memo-mode-write-btn" class="composer-mode-btn active" type="button" title="切换纯文本 Markdown 编辑模式">✏️ 编辑</button>
+                  <button id="memo-mode-preview-btn" class="composer-mode-btn" type="button" title="实时渲染 Markdown、引用、排版与截图">👁️ 预览</button>
+                </div>
+              </div>
+            </div>
+
+            <textarea id="memo-input-content" class="composer-textarea" placeholder="随手记下当下的灵感、迷思或技术碎念... 支持直接粘贴截图，Tab 缩进，Ctrl+Enter 切换待办/列表，Ctrl+S 快捷发布"></textarea>
+            <div id="memo-composer-preview" class="composer-preview-box hidden"></div>
+
+            <!-- Image Previews -->
+            <div id="composer-images-strip" class="composer-images-strip hidden"></div>
+
+            <!-- Tag Chips -->
+            <div id="composer-tags-strip" class="composer-tags-strip"></div>
+
+            <!-- Toolbar -->
+            <div class="composer-toolbar">
+              <div class="composer-actions-left">
+                <label class="composer-tool-btn" title="上传/粘贴图片" style="margin:0;cursor:pointer;">
+                  <span>📷 图片</span>
+                  <input id="memo-tool-image-input" type="file" accept="image/*" style="display:none;" multiple>
+                </label>
+                <button id="memo-tool-ai-tag-btn" class="composer-tool-btn composer-ai-tag-btn" title="调用 Gemini 深度语义解析并自动补全分类与标签">
+                  <span class="sparkle">✨</span>
+                  <span id="memo-ai-btn-text">AI 智能打标</span>
+                </button>
+              </div>
+
+              <button id="memo-publish-btn" class="composer-publish-btn">
+                <span>发布闪念</span>
+                <span class="btn-icon">🚀</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="memos-stream-filter-bar">
+            <div class="memos-search-wrap">
+              <span class="memos-search-icon">🔍</span>
+              <input id="memo-search-input" class="memos-search-input" type="text" placeholder="全量检索闪念、实体标签、分类或正文...">
+            </div>
+            <div id="memo-active-filter-wrap" class="hidden">
+              <span class="memos-active-filter-badge">
+                <span id="memo-active-filter-text">#标签</span>
+                <button id="memo-clear-filter-btn" class="memos-clear-filter-btn">✕</button>
+              </span>
+            </div>
+            <span id="memo-stream-stats" style="font-size:0.75rem;color:#64748b;font-family:monospace;">共 0 条</span>
+          </div>
+
+          <!-- Cards Stream -->
+          <div id="memos-stream-container" class="memos-stream-list">
+            <div class="loading-placeholder">正在加载闪念卡片...</div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+
+    <main id="view-todos-container" class="workspace-view hidden">
+      <div class="todos-workspace">
+        
+        <!-- Left Sidebar: 状态导航、优先级与分类看板 -->
+        <aside class="todos-sidebar">
+          
+          <!-- Dual-Domain Segmented Switcher (工作待办 vs 生活待办) -->
+          <div class="todos-domain-switcher" id="todos-domain-switcher" role="tablist">
+            <button type="button" class="todos-domain-tab-btn active" data-domain="work" title="切换至工作待办工作台">
+              <span class="domain-icon">💼</span>
+              <span class="domain-label">工作待办</span>
+              <span class="domain-badge" id="todos-domain-badge-work">0</span>
+            </button>
+            <button type="button" class="todos-domain-tab-btn" data-domain="life" title="切换至生活待办空间">
+              <span class="domain-icon">🌿</span>
+              <span class="domain-label">生活待办</span>
+              <span class="domain-badge" id="todos-domain-badge-life">0</span>
+            </button>
+          </div>
+
+          <!-- Domain Identity Header -->
+          <div class="todos-domain-header" id="todos-domain-header">
+            <h2 class="todos-domain-title" id="todos-domain-title">💼 工作待办工作台</h2>
+            <p class="todos-domain-subtitle" id="todos-domain-subtitle">专注高优行动闭环与深度任务推进</p>
+          </div>
+
+          <!-- View Navigation -->
+          <div class="todos-sidebar-section">
+            <div class="todos-sidebar-header">
+              <span>状态视角</span>
+            </div>
+            <button class="todos-nav-item active" data-status="active">
+              <span class="nav-label">⚡ 全部活跃待办</span>
+              <span id="todos-count-active" class="todos-count-pill">0</span>
+            </button>
+            <button class="todos-nav-item" data-status="in_progress">
+              <span class="nav-label">🔥 今日进行中</span>
+              <span id="todos-count-in_progress" class="todos-count-pill">0</span>
+            </button>
+            <button class="todos-nav-item" data-status="todo">
+              <span class="nav-label">📥 待办储备池</span>
+              <span id="todos-count-todo" class="todos-count-pill">0</span>
+            </button>
+            <button class="todos-nav-item" data-status="done">
+              <span class="nav-label">✅ 已完成归档</span>
+              <span id="todos-count-done" class="todos-count-pill">0</span>
+            </button>
+          </div>
+
+          <!-- Priority Filter -->
+          <div class="todos-sidebar-section">
+            <div class="todos-sidebar-header">
+              <span>优先级</span>
+            </div>
+            <div class="todos-p-filter-row">
+              <button class="todos-p-filter-btn active" data-p="all">全部</button>
+              <button class="todos-p-filter-btn" data-p="p0" title="P0 紧急要务">🔴 P0</button>
+              <button class="todos-p-filter-btn" data-p="p1" title="P1 核心行动">🟡 P1</button>
+              <button class="todos-p-filter-btn" data-p="p2" title="P2 日常事务">🔵 P2</button>
+            </div>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="todos-sidebar-section">
+            <div class="todos-sidebar-header">
+              <span>分类看板</span>
+            </div>
+            <div id="todos-cat-chips-wrap" class="todos-cat-filter-wrap">
+              <button class="todos-cat-chip active" data-cat="all">全部分类</button>
+            </div>
+          </div>
+
+          <!-- Progress Widget -->
+          <div class="todos-progress-card">
+            <div class="todos-progress-header">
+              <span>🎯 行动完成率</span>
+              <span id="todos-progress-percent" class="todos-progress-val">0%</span>
+            </div>
+            <div class="todos-progress-bar-bg">
+              <div id="todos-progress-bar-fill" class="todos-progress-bar-fill"></div>
+            </div>
+            <div class="todos-progress-subtext">
+              <span id="todos-progress-ratio">0 / 0 项已闭环</span>
+              <span id="todos-progress-p0">P0 紧急: 0</span>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- Right Main Stream: 极速创建 + 搜索 + 待办卡片列表 -->
+        <section class="todos-main-stream">
+          
+          <!-- Quick Composer Card -->
+          <div class="todos-composer-card">
+            <div class="composer-title-row">
+              <input id="todo-input-title" class="composer-quick-input" type="text" placeholder="⚡ 记录当前待办或行动计划... (按 Enter 秒级创建)" autocomplete="off">
+              <button id="todo-submit-btn" class="composer-submit-btn">
+                <span>添加待办</span>
+                <span class="btn-icon">↵</span>
+              </button>
+            </div>
+
+            <!-- Controls bar -->
+            <div class="composer-controls-bar">
+              <div class="composer-controls-left">
+                <!-- Priority Selector -->
+                <select id="todo-input-priority" class="composer-select-pill">
+                  <option value="p0">🔴 P0 紧急要务</option>
+                  <option value="p1" selected>🟡 P1 核心行动</option>
+                  <option value="p2">🔵 P2 日常事务</option>
+                  <option value="p3">⚪ P3 低优备忘</option>
+                </select>
+
+                <!-- Category Autocomplete Input Wrap -->
+                <div class="todo-cat-autocomplete-wrap" id="todo-cat-autocomplete-wrap">
+                  <input id="todo-input-category" class="composer-cat-input-sm" type="text" placeholder="分类 (如: 考研备考)" autocomplete="off">
+                  <div id="todo-cat-dropdown" class="todo-autocomplete-dropdown hidden"></div>
+                </div>
+
+                <!-- Expand Details Toggle -->
+                <button id="todo-composer-expand-btn" class="composer-expand-toggle-btn" type="button">
+                  <span>📝 展开 Markdown 详情与思路</span>
+                </button>
+              </div>
+
+              <div class="composer-controls-right">
+                <span style="font-size: 0.72rem; color: #64748b;">支持 Enter 快速创建 · Ctrl+Enter 切换待办/列表 · Ctrl+S 提交详情</span>
+              </div>
+            </div>
+
+            <!-- Collapsible Markdown details area -->
+            <div id="todo-composer-md-wrap" class="composer-markdown-section hidden">
+              <textarea id="todo-input-md" class="composer-markdown-textarea" placeholder="# 任务步骤与思路拆解 (支持 Markdown)&#10;&#10;- [ ] 核心步骤 1&#10;- [ ] 核心步骤 2&#10;&#10;> 补充思路与关键备忘...&#10;💡 可直接按 Ctrl+V 粘贴截图，或拖拽图片/文档进此输入框！"></textarea>
+              <div class="composer-markdown-footer">
+                <div class="composer-md-tools">
+                  <button type="button" class="btn btn-secondary btn-sm composer-tool-btn" id="todo-composer-upload-btn" title="上传本地图片或文档附件">
+                    <span>🖼️ 插入图片/文档</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm composer-tool-btn" id="todo-composer-wechat-btn" title="一键复制文本到剪贴板 (自动清理 Markdown 标记，方便直接贴微信)">
+                    <span>📋 复制文本</span>
+                  </button>
+                  <input type="file" id="todo-composer-file-input" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.zip" style="display:none;">
+                </div>
+                <div class="composer-markdown-tip">
+                  <span>💡 支持直接按 <b>Ctrl+V</b> 粘贴截图 · 拖拽文件入框 · 复制图片直发微信</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="todos-filter-bar">
+            <div class="todos-search-wrap">
+              <span style="color: #64748b; font-size: 0.85rem;">🔍</span>
+              <input id="todo-search-input" class="todos-search-input" type="text" placeholder="快速检索待办标题、Markdown 思路正文或分类...">
+            </div>
+            <div class="todos-filter-actions">
+              <div id="todos-view-switcher" class="todos-view-switcher" role="tablist">
+                <button type="button" class="todos-view-btn active" data-view="stream" title="自适应双列/单列智能网格流">
+                  <span class="view-icon">☰</span> 智能流
+                </button>
+                <button type="button" class="todos-view-btn" data-view="kanban" title="三泳道状态看板 (支持跨列与列内自由拖拽排序)">
+                  <span class="view-icon">☷</span> 状态看板
+                </button>
+              </div>
+              <div id="todos-filter-stats" class="todos-filter-stats">
+                共 0 项待办
+              </div>
+            </div>
+          </div>
+
+          <!-- Cards Stream -->
+          <div id="todos-cards-container" class="todos-cards-list">
+            <div class="loading-placeholder">正在载入行动待办...</div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Main View: 🧭 战略方向 (Living Strategic Blueprint: Discord-style Workspace) -->
+    <main id="view-directions-container" class="workspace-view hidden">
+      <div class="directions-workspace">
+
+        <!-- Column 1 (Tier 1): Discord-style Ultra-narrow Icon Rail (60px ~ 64px) -->
+        <nav class="directions-icon-rail" aria-label="战略方向列表">
+          <!-- Directions Icon Scroll Area -->
+          <div id="directions-icon-list" class="directions-icon-list-scroll">
+            <!-- Dynamically populated direction icons -->
+          </div>
+
+          <!-- Bottom: New Direction Button -->
+          <div class="icon-rail-bottom">
+            <div class="discord-rail-separator"></div>
+            <button id="direction-create-btn" class="discord-rail-btn discord-add-btn" data-tooltip="新建战略方向" title="新建战略方向">
+              <span class="discord-pill-indicator"></span>
+              <div class="discord-icon-wrapper">
+                <span class="discord-icon">➕</span>
+              </div>
+            </button>
+          </div>
+        </nav>
+
+        <!-- Column 2 (Tier 2): Channel / Document Rail (200px ~ 220px) -->
+        <aside class="directions-channel-rail" aria-label="频道与文档">
+          <!-- Top: Active Direction Meta & Operations -->
+          <div class="channel-rail-header">
+            <div class="channel-direction-meta">
+              <span id="direction-active-icon" class="channel-direction-icon" title="点击修改代表图标">🧭</span>
+              <div class="channel-direction-titles">
+                <h3 id="channel-direction-name" class="channel-direction-name">战略方向</h3>
+                <span id="channel-direction-summary" class="channel-direction-desc">Living Strategic Blueprint</span>
+              </div>
+            </div>
+            <div class="channel-rail-actions">
+              <button id="direction-pin-toggle-btn" class="channel-action-icon-btn" title="置顶或取消置顶">
+                <span id="direction-pin-icon">📌</span>
+              </button>
+              <button id="direction-delete-btn" class="channel-action-icon-btn btn-danger-hover" title="删除当前战略方向">
+                <span>🗑️</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document List Section -->
+          <div class="channel-docs-section">
+            <div class="channel-docs-header">
+              <span class="channel-docs-title">蓝图文档</span>
+              <button id="direction-add-doc-btn" class="channel-docs-add-btn" title="新建子文档">
+                <span>+</span>
+              </button>
+            </div>
+            <div id="direction-docs-list" class="channel-docs-list-scroll">
+              <div class="loading-placeholder">载入蓝图文档...</div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Column 3: Center Main Stage - Clean Distraction-Free Canvas -->
+        <section class="directions-main-stage">
+          <!-- Top Control Header: Document Title & Direction Summary -->
+          <div class="stage-header">
+            <div class="stage-meta-wrap">
+              <div class="stage-doc-icon-wrap">
+                <span id="direction-current-doc-icon" class="stage-doc-icon">#</span>
+              </div>
+              <div class="stage-title-wrap">
+                <input id="direction-title-input" class="direction-title-input" type="text" placeholder="战略文档标题..." autocomplete="off">
+                <input id="direction-summary-input" class="direction-summary-input" type="text" placeholder="战略基线与目标概述..." autocomplete="off">
+              </div>
+            </div>
+
+            <div class="stage-actions">
+              <div class="stage-meta-pills">
+                <span id="direction-word-count" class="stage-info-pill">0 字</span>
+                <span id="direction-updated-time" class="stage-info-pill">--</span>
+              </div>
+              <div id="direction-autosave-indicator" class="autosave-indicator saved" title="内容自动毫秒级防抖持久化">
+                <span class="save-dot"></span>
+                <span id="direction-autosave-text" class="save-label">已保存至本地</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Note: Distraction-free Markdown Canvas, stage-toolbar eliminated -->
+          <input type="file" id="direction-file-input" accept="image/*" multiple style="display: none;">
+
+          <!-- Editor & Preview Body (CodeMirror 6 Single Canvas) -->
+          <div class="stage-body" id="direction-stage-body">
+            <div id="direction-cm6-editor" class="direction-cm6-container"></div>
+            <!-- Hidden textarea for backward compatibility and form submission -->
+            <textarea id="direction-markdown-editor" class="direction-editor-textarea" style="display: none;" spellcheck="false"></textarea>
+            <div id="direction-markdown-preview" class="direction-preview-panel" style="display: none;"></div>
+          </div>
+        </section>
+
+        <!-- Column 4: Right Companion Tray - Strict Two-Tab Mode: Todo vs Memo -->
+        <aside class="directions-companion-tray">
+          <!-- Tray Tabs: Exactly 2 tabs strictly bound to duty -->
+          <div class="tray-tabs-header strict-two-tabs">
+            <button id="tray-tab-todos" class="tray-tab-btn active" data-tray="todos">
+              <span>🎯 待办 (Todo)</span>
+              <span id="tray-todos-count" class="badge-count">0</span>
+            </button>
+            <button id="tray-tab-notes" class="tray-tab-btn" data-tray="notes">
+              <span>📝 小记 (Memo)</span>
+              <span id="tray-notes-count" class="badge-count">0</span>
+            </button>
+          </div>
+
+          <!-- Tray Content: Todos Panel -->
+          <div id="tray-panel-todos" class="tray-panel">
+            <!-- Row 1: Action Bar (Status Filter) -->
+            <div class="tray-action-bar">
+              <div class="tray-domain-toggle-wrap">
+                <button type="button" id="tray-todo-status-all" class="tray-domain-btn active" data-status="all" title="查看全部待办">全部</button>
+                <button type="button" id="tray-todo-status-active" class="tray-domain-btn" data-status="active" title="仅查看未完成待办">待办</button>
+                <button type="button" id="tray-todo-status-done" class="tray-domain-btn" data-status="done" title="仅查看已完成待办">已完成</button>
+              </div>
+            </div>
+
+            <!-- Row 2: Quick Todo Input Form (Enter to submit) -->
+            <div class="tray-input-row-wrap">
+              <form id="tray-todo-quick-form" class="tray-input-form">
+                <div class="tray-unified-input-box">
+                  <span class="tray-unified-input-icon">+</span>
+                  <input id="tray-todo-input" class="tray-unified-input" type="text" placeholder="写下行动项 (Enter 提交)..." autocomplete="off" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm tray-action-submit-btn">添加</button>
+              </form>
+            </div>
+
+            <!-- Todos List -->
+            <div id="tray-todos-list" class="tray-list-scroll">
+              <div class="loading-placeholder">载入待办事项...</div>
+            </div>
+          </div>
+
+          <!-- Tray Content: Direction Notes Panel (Lightweight scratchpad strictly bound to direction) -->
+          <div id="tray-panel-notes" class="tray-panel hidden">
+            <!-- Row 1: Note Input Box (Ctrl+Enter to send) -->
+            <div class="tray-note-compose-wrap">
+              <textarea id="tray-note-input" class="tray-note-textarea" rows="2" placeholder="随手写下战术小记与思考... (Ctrl+Enter 发送)" spellcheck="false"></textarea>
+              <div class="tray-note-compose-actions">
+                <label class="tray-note-pin-label" title="置顶这条小记">
+                  <input type="checkbox" id="tray-note-pin-chk">
+                  <span>📌 置顶</span>
+                </label>
+                <button type="button" id="tray-note-submit-btn" class="btn btn-primary btn-sm tray-note-send-btn">
+                  <span>发送小记</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Direction Notes Stream -->
+            <div id="tray-notes-list" class="tray-list-scroll">
+              <div class="loading-placeholder">载入方向小记...</div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+    <!-- Deprecated Life Space Container placeholder for backwards compatibility -->
+    <main id="view-life-container" class="workspace-view hidden" style="display: none !important;"></main>
+
+    <!-- Modal for Creating / Editing Strategic Direction -->
+    <div id="direction-modal" class="modal-overlay hidden">
+      <div class="modal-box" style="max-width: 520px; width: 90%;">
+        <div class="modal-header">
+          <h3 id="direction-modal-title">🧭 新建战略方向 (Strategic Blueprint)</h3>
+          <button id="direction-modal-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <label>方向标题 (必填):</label>
+          <input type="text" id="modal-direction-title" placeholder="例如: 2026 考研攻坚 / 独立游戏工程" class="input-text" />
+
+          <label>代表图标 (Icon):</label>
+          <div class="direction-icon-picker" style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center;">
+            <input type="text" id="modal-direction-icon" value="🧭" class="input-text" style="width: 60px; text-align: center; font-size: 1.2rem;" />
+            <div class="icon-presets" style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">🧭</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">🌿</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">🎓</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">🎮</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">💼</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">⚡</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">🛡️</button>
+              <button type="button" class="btn btn-secondary btn-sm icon-preset-btn">🔬</button>
+            </div>
+          </div>
+
+          <label>一句话战略概述 / 底线原则:</label>
+          <input type="text" id="modal-direction-summary" placeholder="简短概括核心使命与阶段重心..." class="input-text" />
+
+          <label>关联标签 (以逗号分隔):</label>
+          <input type="text" id="modal-direction-tags" placeholder="例如: 考研, 学习, 2026" class="input-text" />
+
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px;">
+            <input type="checkbox" id="modal-direction-pinned" style="accent-color: var(--accent-purple); width: 16px; height: 16px;" />
+            <label for="modal-direction-pinned" style="margin-bottom: 0; cursor: pointer; font-size: 0.85rem; color: var(--text-primary);">置顶该战略方向</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="direction-modal-cancel-btn" class="btn btn-secondary">取消</button>
+          <button id="direction-modal-submit-btn" class="btn btn-primary">立即创建</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Inserting Todo Card -->
+    <div id="direction-todo-picker-modal" class="modal-overlay hidden">
+      <div class="modal-box" style="max-width: 650px; width: 92%;">
+        <div class="modal-header">
+          <h3>🎯 选择行动待办作为卡片插入正文</h3>
+          <button id="todo-picker-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <input type="text" id="todo-picker-search" placeholder="搜索待办标题、分类或思路正文..." class="input-text" style="margin-bottom: 12px;" />
+          <div id="todo-picker-list" style="max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+            <div class="loading-placeholder">载入待办中...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="todo-picker-cancel-btn" class="btn btn-secondary">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Inserting Memo Reference -->
+    <div id="direction-memo-picker-modal" class="modal-overlay hidden">
+      <div class="modal-box" style="max-width: 650px; width: 92%;">
+        <div class="modal-header">
+          <h3>💡 选择闪念微记作为卡片插入正文</h3>
+          <button id="memo-picker-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <input type="text" id="memo-picker-search" placeholder="搜索微记内容或标签..." class="input-text" style="margin-bottom: 12px;" />
+          <div id="memo-picker-list" style="max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+            <div class="loading-placeholder">载入微记中...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="memo-picker-cancel-btn" class="btn btn-secondary">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Searching and Linking Existing Items (Todos or Memos) -->
+    <div id="direction-link-picker-modal" class="modal-overlay hidden">
+      <div class="modal-box" style="max-width: 680px; width: 92%;">
+        <div class="modal-header">
+          <h3 id="link-picker-title">🔗 搜索并关联已有项目</h3>
+          <button id="link-picker-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <input type="text" id="link-picker-search" placeholder="输入关键词实时筛选已有条目..." class="input-text" style="flex: 1;" autocomplete="off" />
+          </div>
+          <div id="link-picker-list" class="link-picker-list-scroll" style="max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+            <div class="loading-placeholder">正在载入...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="link-picker-cancel-btn" class="btn btn-secondary">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for adding new item -->
+    <div id="add-modal" class="modal-overlay hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>添加创意工坊监控项</h3>
+          <button id="modal-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <label>PublishedFileID (链接中的 ?id=xxxxx):</label>
+          <input type="text" id="new-item-id" placeholder="例如: 3682772849" class="input-text" />
+          
+          <label>自定义别名 (选填):</label>
+          <input type="text" id="new-item-alias" placeholder="例如: Wallpaper - 深海流光" class="input-text" />
+          
+          <label>所属游戏 (选填):</label>
+          <input type="text" id="new-item-game" placeholder="例如: Wallpaper Engine" class="input-text" />
+        </div>
+        <div class="modal-footer">
+          <button id="modal-cancel-btn" class="btn btn-secondary">取消</button>
+          <button id="modal-submit-btn" class="btn btn-primary">立即添加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Order Document Text & Preview -->
+    <div id="doc-modal" class="modal-overlay hidden">
+      <div class="modal-box" style="max-width: 800px; width: 90%;">
+        <div class="modal-header">
+          <h3 id="doc-modal-title">📄 附件提取正文与大纲</h3>
+          <button id="doc-modal-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">从 docx 解密提取出的纯正文内容：</span>
+            <div style="display: flex; gap: 8px;">
+              <button id="doc-modal-copy-btn" class="btn btn-secondary btn-sm">📋 一键复制全文</button>
+              <a id="doc-modal-download-btn" href="#" target="_blank" download class="btn btn-primary btn-sm hidden">📥 下载原始文件</a>
+            </div>
+          </div>
+          <textarea id="doc-modal-text" readonly class="input-text" style="width: 100%; height: 420px; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; resize: vertical; background: rgba(0,0,0,0.4);"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="doc-modal-done-btn" class="btn btn-secondary">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mouse Guard Warranty Claim Modal (三包维权实锤证据弹窗) -->
+    <div id="mouse-claim-modal" class="modal-overlay hidden">
+      <div class="modal-card" style="max-width: 720px;">
+        <div class="modal-header">
+          <div class="modal-title-wrap" style="display: flex; align-items: center; gap: 8px;">
+            <span class="icon-tag" style="background: rgba(168, 85, 247, 0.15); color: #a855f7;">⚖️</span>
+            <h3>雷柏 VT9 MAX 鼠标 三包换新维权证据函</h3>
+          </div>
+          <button id="mouse-claim-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">已结合《三包法》第十/十三/二十四条及底层真实捕获数据生成维权函：</span>
+            <button id="mouse-claim-copy-btn" class="btn btn-primary btn-sm">📋 一键复制维权话术</button>
+          </div>
+          <textarea id="mouse-claim-text" readonly class="input-text" style="width: 100%; height: 380px; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.6; resize: vertical; background: rgba(0,0,0,0.5);"></textarea>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: space-between;">
+          <a href="/api/mouse-guard/log" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">📄 查看完整原始审计日志</a>
+          <button id="mouse-claim-done-btn" class="btn btn-secondary">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memos Taxonomy Markdown Definition Modal (分类体系 Markdown 自定义弹窗) -->
+    <div id="memos-taxonomy-md-modal" class="modal-overlay hidden">
+      <div class="modal-box" style="max-width: 680px; width: 92%;">
+        <div class="modal-header">
+          <h3>⚙️ 自定义分类规则 (Markdown 定义)</h3>
+          <button id="tax-md-modal-close-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size: 0.82rem; color: #94a3b8; margin: 0 0 10px 0;">编辑四大主干分类或预定义子分类，保存后系统将实时结合真实笔记重新动态聚合：</p>
+          <textarea id="tax-md-editor" class="memos-md-textarea" style="width: 100%; min-height: 320px; font-family: var(--font-mono, monospace); font-size: 0.85rem; line-height: 1.5; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #e2e8f0; resize: vertical;" spellcheck="false" placeholder="# 🏷️ 标签体系定义 Markdown..."></textarea>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button id="tax-md-modal-cancel-btn" class="btn btn-secondary">取消</button>
+          <button id="tax-md-save-btn" class="btn btn-primary">💾 保存分类规则</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Chat Right-Edge Dock (右侧边缘悬浮研讨标签) -->
+    <div id="ai-chat-edge-tab" class="ai-chat-edge-tab" title="展开 AI 智库研讨 (可自由拖拽)">
+      <span class="edge-tab-label">智库研讨</span>
+    </div>
+
+    <!-- AI Chat Floating Card Window (悬浮可拖拽、靠边自动吸附隐藏研讨卡片) -->
+    <div id="ai-chat-drawer" class="ai-chat-drawer ai-chat-floating-card hidden">
+      <div class="chat-drawer-panel" id="chat-draggable-card">
+        <div class="chat-drawer-header" id="chat-card-header" title="按住可随意拖拽移动位置，靠近屏幕边缘自动靠边吸附">
+          <div class="chat-header-title">
+            <span class="chat-drag-handle" title="按住拖拽移动">⋮⋮</span>
+            <span class="chat-badge-icon">🧠</span>
+            <h3>脉冲智库 AI 研讨</h3>
+            <span class="chat-stream-tag" title="7860 原生流式输出就绪">⚡ 实时流式</span>
+          </div>
+          <div class="chat-header-actions">
+            <button id="chat-card-dock-btn" class="chat-header-btn chat-dock-btn" title="靠边隐藏 (折叠为右侧箭头)">
+              <span class="dock-arrow-icon">▶</span>
+            </button>
+            <button id="chat-drawer-close-btn" class="chat-header-btn chat-close-btn" title="关闭对话">&times;</button>
+          </div>
+        </div>
+
+        <!-- Active Context Indicator Bar -->
+        <div id="chat-context-bar" class="chat-context-bar">
+          <div class="chat-context-info">
+            <span class="context-icon">🌐</span>
+            <span id="chat-context-text" class="context-text">讨论范围: 全局情报大盘视野</span>
+          </div>
+          <button id="chat-context-clear-btn" class="chat-context-clear" title="重置为全局视野">重置</button>
+        </div>
+
+        <!-- Quick Prompt Chips -->
+        <div class="chat-chips-scroll">
+          <button class="chat-prompt-chip" data-prompt="请从底层技术与架构实现角度，深度剖析这一项的核心要点与逻辑。">💡 底层架构剖析</button>
+          <button class="chat-prompt-chip" data-prompt="这项技术/机制在实际开发中有哪些致命暗礁与避坑策略？">⚠️ 实战避坑指南</button>
+          <button class="chat-prompt-chip" data-prompt="结合今日全网整体风向，这个话题反映了怎样的行业趋势？">📈 跨界趋势关联</button>
+          <button class="chat-prompt-chip" data-prompt="如果我现在要落地实现类似机制，最精简的MVP实施路径是什么？">🛠️ MVP落地方案</button>
+        </div>
+
+        <!-- Messages Container -->
+        <div id="chat-messages-container" class="chat-messages-container">
+          <div class="chat-bubble chat-bubble-assistant">
+            <div class="bubble-content">⚡ <strong>极速伴读与即时问答已就绪</strong>。<br><span style="color:#94a3b8; font-size:0.82rem;">可点击情报卡片 💬 快速摘要，或输入关键词即时对账。深度战略推演可移步宿主环境。</span></div>
+          </div>
+        </div>
+
+        <!-- Input Box -->
+        <div class="chat-input-area">
+          <div class="chat-input-wrapper">
+            <textarea id="chat-input-text" placeholder="探讨技术细节、避坑实战或宏观风向... (Enter发送)" rows="1"></textarea>
+            <button id="chat-send-btn" class="chat-send-btn" title="发送 (Enter)">
+              <span>发送</span>
+              <span class="send-icon">➤</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/utils.js?v=2.0"></script>
+  <script src="vendor/codemirror.bundle.js"></script>
+  <script src="js/cm6-live-preview.js?v=4.7"></script>
+  <script src="app.js?v=5.9_polish"></script>
+  <script type="module" src="js/memos/index.js?v=6.2"></script>
+  <script src="js/todos.js?v=5.7"></script>
+  <script src="js/directions.js?v=4.3"></script>
+  <script src="js/life.js?v=1"></script>
+  <script src="js/chat-pulse.js?v=2.0"></script>
+  <script src="js/curated-inbox.js?v=2.1"></script>
+  <script src="js/home.js?v=1.7"></script>
+</body>
+</html>

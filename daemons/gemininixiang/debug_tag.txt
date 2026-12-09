@@ -1,0 +1,7 @@
+Input: "<read_file>{'path': '/test'}</read_file"
+PD chunks: [{"id": "test", "object": "chat.completion.chunk", "created": 1780379188, "model": "gemini-3.0-flash", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "id": "call_6a9daa12", "type": "function", "function": {"name": "read_file", "arguments": ""}}]}, "finish_reason": null}]}, {"id": "test", "object": "chat.completion.chunk", "created": 1780379188, "model": "gemini-3.0-flash", "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "id": "call_6a9daa12", "type": "function", "f
+Buffer: "t'}</read_file"
+Inside: True
+FL chunks: [{"id": "test", "object": "chat.completion.chunk", "created": 1780379188, "model": "gemini-3.0-flash", "choices": [{"index": 0, "delta": {"content": "<read_file>t'}</read_file"}, "finish_reason": null}]}]
+Inside after flush: False
+has_tool: True

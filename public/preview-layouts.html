@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulse Monitor 4种布局形态全真沙盘</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    body {
+      background: #090d16;
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 顶部方案切换控制器 */
+    .prototype-switch-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 24px;
+      background: rgba(13, 18, 30, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(80, 100, 150, 0.25);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    .prototype-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #a78bfa;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .switcher-tabs {
+      display: flex;
+      background: rgba(20, 27, 45, 0.8);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(120, 140, 200, 0.2);
+      gap: 4px;
+    }
+    .switch-btn {
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .switch-btn:hover {
+      color: #fff;
+    }
+    .switch-btn.active {
+      background: #6366f1;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4);
+    }
+
+    /* 方案容器 */
+    .layout-view {
+      display: none;
+      padding: 16px 20px;
+    }
+    .layout-view.active {
+      display: block;
+    }
+
+    /* 通用组件样式 */
+    .outline-sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: rgba(15, 21, 37, 0.7);
+      border: 1px solid rgba(70, 90, 140, 0.2);
+      border-radius: 12px;
+      padding: 16px 12px;
+      height: calc(100vh - 110px);
+      overflow-y: auto;
+    }
+    .outline-header {
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .group-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: rgba(30, 41, 69, 0.4);
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .group-pill.active {
+      background: rgba(99, 102, 241, 0.2);
+      color: #c4b5fd;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+    .outline-list {
+      list-style: none;
+      padding-left: 6px;
+      margin-bottom: 12px;
+    }
+    .outline-item {
+      font-size: 11.5px;
+      color: #64748b;
+      padding: 5px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .outline-item:hover {
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .outline-item.current {
+      color: #a5b4fc;
+      font-weight: 600;
+    }
+
+    /* 顶部过滤控制台 */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .source-tabs {
+      display: flex;
+      background: rgba(18, 25, 44, 0.8);
+      border: 1px solid rgba(70, 90, 140, 0.25);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .src-tab {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .src-tab.active {
+      background: rgba(99, 102, 241, 0.25);
+      color: #e0e7ff;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+    .date-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(18, 25, 44, 0.7);
+      border: 1px solid rgba(70, 90, 140, 0.25);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .filter-pill select {
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    .ai-assistant-btn {
+      margin-left: auto;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* 网格卡片 */
+    .card-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .feed-card {
+      background: rgba(19, 26, 45, 0.75);
+      border: 1px solid rgba(65, 85, 135, 0.25);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      backdrop-filter: blur(10px);
+    }
+    .feed-card:hover {
+      border-color: rgba(99, 102, 241, 0.5);
+      transform: translateY(-2px);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .category-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(99, 102, 241, 0.15);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-weight: 600;
+    }
+    .tag-green { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3); }
+    .tag-amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    .card-star { color: #f59e0b; font-size: 11px; margin-left: auto; }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-summary {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* 顶置 HUD 样式 */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(70, 90, 140, 0.3);
+      border-radius: 12px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(16px);
+    }
+    .hud-brand { font-weight: 800; font-size: 13px; color: #f8fafc; margin-right: 6px; }
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(24, 34, 58, 0.6);
+      border: 1px solid rgba(80, 100, 160, 0.25);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .mini-progress { width: 44px; height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
+    .mini-progress-fill { height: 100%; background: #38bdf8; border-radius: 2px; }
+    .pulse-dot { width: 6px; height: 6px; background: #10b981; border-radius: 50%; box-shadow: 0 0 6px #10b981; }
+
+    /* 侧栏监控 (方案2) */
+    .metrics-sidebar { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+    .metric-box { background: rgba(16, 23, 40, 0.75); border: 1px solid rgba(65, 85, 135, 0.25); border-radius: 12px; padding: 12px; }
+    .metric-title { font-size: 12.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 8px; display: flex; justify-content: space-between; }
+
+    /* Bento 原地微重构样式 (方案3) */
+    .bento-hybrid-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .bento-full-card {
+      background: rgba(16, 23, 40, 0.8);
+      border: 1px solid rgba(70, 90, 140, 0.25);
+      border-radius: 14px;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部方案切换控制器 (完整 4 种形态) -->
+  <header class="prototype-switch-bar">
+    <div class="prototype-title">
+      <span>📐 4 种布局形态对比全真沙盘</span>
+    </div>
+    <div class="switcher-tabs">
+      <button class="switch-btn active" onclick="switchLayout('layout-1')">形态 1: 顶置 HUD + 4列情报大纲</button>
+      <button class="switch-btn" onclick="switchLayout('layout-2')">形态 2: 三栏式专业驾驶舱 (Linear)</button>
+      <button class="switch-btn" onclick="switchLayout('layout-3')">形态 3: Bento 原地进化 (卡片内嵌阵列)</button>
+      <button class="switch-btn" onclick="switchLayout('layout-4')">形态 4: 双模态瞬切模式 (看板 ⇄ 阅览)</button>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       形态 1: 顶置 HUD 状态舱 + 4列情报网格 (指标收缩为极简胶囊)
+       ==================================================================== -->
+  <main id="layout-1" class="layout-view active">
+    <div style="background: rgba(99, 102, 241, 0.1); border-left: 3px solid #6366f1; padding: 6px 12px; font-size: 12px; color: #c7d2fe; margin-bottom: 12px; border-radius: 4px;">
+      💡 <strong>形态 1 核心定位：内容第一。</strong> 监控指标压缩为顶部一行极简 HUD 胶囊；主屏幕 95% 全量呈现 4 列标准化卡片，阅读秩序感最强。
+    </div>
+    <section class="hud-bar">
+      <div class="hud-brand">⚡ PULSE MONITOR</div>
+      <div class="hud-pill"><span>🛫 SS-ID:</span><strong style="color: #38bdf8;">78.4G / 150G</strong><div class="mini-progress"><div class="mini-progress-fill" style="width: 52%;"></div></div></div>
+      <div class="hud-pill"><span>🛫 YYSSR:</span><strong style="color: #818cf8;">220G / 500G</strong><div class="mini-progress"><div class="mini-progress-fill" style="width: 44%; background: #818cf8;"></div></div></div>
+      <div class="hud-pill"><span>🎮 Steam:</span><strong style="color: #a78bfa;">+18 订阅</strong></div>
+      <div class="hud-pill"><span>💼 派单:</span><strong style="color: #fbbf24;">12 单</strong></div>
+      <div class="hud-pill" style="margin-left: auto;"><span class="pulse-dot"></span><span style="font-size: 11px; color: #34d399;">AI 在线</span></div>
+    </section>
+
+    <div style="display: flex; gap: 16px;">
+      <aside class="outline-sidebar">
+        <div class="outline-header">📑 大纲导航</div>
+        <div class="group-pill active"><span>𝕏 (Twitter) 前沿</span><span style="font-size: 11px;">(12)</span></div>
+        <ul class="outline-list">
+          <li class="outline-item current">1. Karpathy 自监督演示</li>
+          <li class="outline-item">2. Pieter Levels 独立周记</li>
+          <li class="outline-item">3. Sam Altman 算力思考</li>
+        </ul>
+        <div class="group-pill"><span>科技爱好者周刊</span><span style="font-size: 11px;">(8)</span></div>
+        <ul class="outline-list">
+          <li class="outline-item">4. 第318期：AI时代前端</li>
+          <li class="outline-item">5. 开源工具：单文件向量库</li>
+        </ul>
+      </aside>
+
+      <section style="flex: 1; min-width: 0;">
+        <div class="filter-bar">
+          <div class="source-tabs">
+            <button class="src-tab active">全部源</button>
+            <button class="src-tab">𝕏 Twitter</button>
+            <button class="src-tab">周刊</button>
+            <button class="src-tab">Telegram</button>
+          </div>
+          <div class="date-filter-row">
+            <div class="filter-pill"><span>📅</span><select><option>2026-10-04 (今天)</option></select></div>
+            <div class="filter-pill"><select><option>全部类型</option></select></div>
+            <div class="filter-pill"><select><option>全部价值</option></select></div>
+          </div>
+          <button class="ai-assistant-btn">✨ AI 助手</button>
+        </div>
+
+        <div class="card-grid-4">
+          <article class="feed-card"><div class="card-top"><span class="category-tag">🛠️ 技术</span><span class="card-star">★</span></div><h3 class="card-title">Karpathy 发布极简自监督学习演示：单卡10分钟复现</h3><p class="card-summary">展示了如何在消费级显卡上通过极简代码构建自回归预测模型，强调数据信噪比的决定性影响。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag tag-green">☕ 生活</span></div><h3 class="card-title">东京街头独立开发者生存实录：咖啡馆与数字游民</h3><p class="card-summary">探讨全职独立开发者的心理锚点，如何在自由与孤独间保持持续输出的节奏。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag tag-amber">📦 开源</span><span class="card-star">★</span></div><h3 class="card-title">阮一峰周刊：极轻量级单文件本地向量库，零依赖秒启动</h3><p class="card-summary">专为个人桌面端打造的高性能检索库，体积仅 2MB，完美规避重型数据库庞大开销。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag">🎮 引擎</span></div><h3 class="card-title">Godot 4.3 渲染管线深度优化：多线程着色器编译</h3><p class="card-summary">官方合入全新异步编译管线，显著降低开放世界场景初次加载时的卡顿现象。</p></article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       形态 2: 三栏式专业驾驶舱 (左大纲 + 中卡片 + 右侧常驻监控)
+       ==================================================================== -->
+  <main id="layout-2" class="layout-view">
+    <div style="background: rgba(56, 189, 248, 0.1); border-left: 3px solid #38bdf8; padding: 6px 12px; font-size: 12px; color: #bae6fd; margin-bottom: 12px; border-radius: 4px;">
+      💡 <strong>形态 2 核心定位：多任务并行作战室。</strong> 左看大纲，中读卡片，右侧常驻显示机场/Steam/派单详情，适合宽屏。
+    </div>
+    <div style="display: flex; gap: 16px;">
+      <aside class="outline-sidebar" style="width: 190px;">
+        <div class="outline-header">📑 大纲导航</div>
+        <div class="group-pill active"><span>𝕏 前哨 (12)</span></div>
+        <ul class="outline-list">
+          <li class="outline-item current">1. Karpathy 极简模型</li>
+          <li class="outline-item">2. Pieter Levels 游民日常</li>
+        </ul>
+        <div class="group-pill"><span>周刊精粹 (8)</span></div>
+      </aside>
+
+      <section style="flex: 1; min-width: 0;">
+        <div class="filter-bar">
+          <div class="source-tabs"><button class="src-tab active">全部源</button><button class="src-tab">𝕏 Twitter</button></div>
+          <div class="date-filter-row"><div class="filter-pill"><select><option>今天 10-04</option></select></div></div>
+        </div>
+        <div class="card-grid-3">
+          <article class="feed-card"><div class="card-top"><span class="category-tag">🛠️ 技术</span><span class="card-star">★</span></div><h3 class="card-title">Karpathy 发布极简自监督学习演示</h3><p class="card-summary">单卡10分钟复现核心收敛，强调信噪比对收敛的核心意义。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag tag-green">☕ 日常</span></div><h3 class="card-title">东京街头独立开发者生存实录</h3><p class="card-summary">探讨全职独立开发者的心理调适，保持持续输出节奏。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag tag-amber">📦 开源</span><span class="card-star">★</span></div><h3 class="card-title">阮一峰周刊：极轻量本地向量库</h3><p class="card-summary">零依赖秒启动，专为个人桌面端打造的高性能向量库。</p></article>
+        </div>
+      </section>
+
+      <aside class="metrics-sidebar">
+        <div class="metric-box">
+          <div class="metric-title"><span>🛫 机场流量双轨</span><span style="font-size: 11px; color: #34d399;">正常</span></div>
+          <div style="font-size: 11.5px; margin-bottom: 6px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom: 2px;"><span style="color:#94a3b8;">SS-ID IEPL</span><span style="color:#38bdf8;">78.4G / 150G</span></div>
+            <div class="mini-progress" style="width:100%;"><div class="mini-progress-fill" style="width: 52%;"></div></div>
+          </div>
+          <div style="font-size: 11.5px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom: 2px;"><span style="color:#94a3b8;">YYSSR 瑶瑶</span><span style="color:#818cf8;">220G / 500G</span></div>
+            <div class="mini-progress" style="width:100%;"><div class="mini-progress-fill" style="width: 44%; background: #818cf8;"></div></div>
+          </div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title"><span>🎮 Steam 工坊</span><span style="font-size: 11px; color:#a78bfa;">+18 今日</span></div>
+          <div style="font-size: 11.5px; color:#94a3b8;">饥荒看板: 1,420 订阅 | 微风草浪: 8,920 订阅</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title"><span>💼 微信派单</span><span style="font-size: 11px; color:#fbbf24;">12 单在线</span></div>
+          <div style="font-size: 11.5px; color:#cbd5e1;">• T529: Unity 着色器优化 (¥800)<br>• T528: Godot 2D 机动 (¥500)</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       形态 3: Bento 原地微重构 (保留现有 Bento，在卡片内部升级卡槽)
+       ==================================================================== -->
+  <main id="layout-3" class="layout-view">
+    <div style="background: rgba(16, 185, 129, 0.1); border-left: 3px solid #10b981; padding: 6px 12px; font-size: 12px; color: #a7f3d0; margin-bottom: 12px; border-radius: 4px;">
+      💡 <strong>形态 3 核心定位：微创升级。</strong> 彻底保留现有 Bento 拼图骨架（机场、Steam、派单在老位置不变），但将 AI 研报和情报列表原地重构成精致的“Tag/星标/等高卡片网格”。
+    </div>
+    
+    <!-- 顶部主区：左侧是升级后的 AI 精选卡片网格，右侧是宏观研报 -->
+    <div class="bento-hybrid-grid">
+      <div class="bento-full-card">
+        <div style="display: flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+          <h3 style="font-size: 14px; font-weight:700; color:#f8fafc;">🧠 AI 战略情报前哨（卡片阵列）</h3>
+          <div class="source-tabs"><button class="src-tab active">𝕏 技术/生活</button><button class="src-tab">周刊精选</button></div>
+        </div>
+        <!-- 内部嵌入 2 列高颜值卡片 -->
+        <div class="card-grid-2">
+          <article class="feed-card"><div class="card-top"><span class="category-tag">🛠️ 技术前沿</span><span class="card-star">★</span></div><h4 class="card-title">Karpathy 极简自监督学习演示：单卡10分钟收敛</h4><p class="card-summary">强调信噪比对模型收敛速度的决定性影响。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag tag-green">☕ 生活日常</span></div><h4 class="card-title">东京街头独立开发者生存实录：咖啡馆与数字游民</h4><p class="card-summary">全职独立开发者的心理锚点与输出节奏平衡。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag tag-amber">📦 开源神器</span><span class="card-star">★</span></div><h4 class="card-title">阮一峰周刊：极轻量单文件本地向量库</h4><p class="card-summary">体积仅 2MB，零依赖秒启动。</p></article>
+          <article class="feed-card"><div class="card-top"><span class="category-tag">🎮 引擎生态</span></div><h4 class="card-title">Godot 4.3 渲染管线深度优化：多线程编译</h4><p class="card-summary">异步编译管线彻底解决开放世界加载掉帧。</p></article>
+        </div>
+      </div>
+
+      <!-- 右侧：宏观综述 -->
+      <div class="bento-full-card" style="display: flex; flex-direction: column;">
+        <h3 style="font-size: 14px; font-weight:700; color:#cbd5e1; margin-bottom: 10px;">📋 战略综述简报</h3>
+        <p style="font-size: 12.5px; color:#94a3b8; line-height: 1.6; margin-bottom: 12px;">
+          今日重点聚焦于端侧轻量化 AI 推理与独立开发商业化节奏。开源生态涌现高密度小工具；独立游戏渲染管线在跨平台方面具备突破。
+        </p>
+        <div style="margin-top: auto; padding: 10px; background: rgba(30, 41, 69, 0.4); border-radius: 8px; font-size: 11.5px; color: #a5b4fc;">
+          🔍 绑定 4 个核心证据锚点 [E1] ~ [E4]，点击可调出右侧研读抽屉。
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部：依然是熟悉的原生 Bento 组件 (双机场并列 + Steam + 派单) -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;">
+      <div class="bento-full-card">
+        <h4 style="font-size: 13px; color:#38bdf8; margin-bottom: 8px;">🛫 双机场双轨并列监控</h4>
+        <div style="font-size: 12px; color:#94a3b8; line-height: 1.6;">
+          SS-ID: <strong>78.4G / 150G</strong> (52%)<br>
+          YYSSR: <strong>220G / 500G</strong> (44%)
+        </div>
+      </div>
+      <div class="bento-full-card">
+        <h4 style="font-size: 13px; color:#a78bfa; margin-bottom: 8px;">🎮 Steam 创意工坊</h4>
+        <div style="font-size: 12px; color:#94a3b8; line-height: 1.6;">
+          饥荒看板: <strong>1,420</strong> 订阅<br>
+          微风草浪: <strong>8,920</strong> 订阅
+        </div>
+      </div>
+      <div class="bento-full-card">
+        <h4 style="font-size: 13px; color:#fbbf24; margin-bottom: 8px;">💼 微信派单智能嗅探</h4>
+        <div style="font-size: 12px; color:#cbd5e1; line-height: 1.6;">
+          • T529: Unity 着色器优化 (¥800)<br>
+          • T528: Godot 2D 机动 (¥500)
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       形态 4: 双模态无损瞬切 (Dashboard ⇄ Reader 任意切换)
+       ==================================================================== -->
+  <main id="layout-4" class="layout-view">
+    <div style="background: rgba(245, 158, 11, 0.1); border-left: 3px solid #f59e0b; padding: 6px 12px; font-size: 12px; color: #fde68a; margin-bottom: 12px; border-radius: 4px;">
+      💡 <strong>形态 4 核心定位：鱼与熊掌兼得。</strong> 在顶栏放一个动效胶囊开关，点击按钮在【当前完整 Bento 监控大盘】与【全屏 4 列深度阅览室】之间 0.1 秒无感翻转。
+    </div>
+
+    <!-- 模拟双模态切换开关 -->
+    <div style="display: flex; justify-content: center; margin: 20px 0;">
+      <div style="background: rgba(20, 27, 45, 0.9); padding: 6px; border-radius: 12px; border: 1px solid rgba(120, 140, 200, 0.3); display: flex; gap: 8px;">
+        <button id="mode-bento-btn" class="switch-btn" style="padding: 8px 18px;" onclick="toggleDualMode('bento')">📊 模态 A：完整监控大盘 (当前 Bento)</button>
+        <button id="mode-reader-btn" class="switch-btn active" style="padding: 8px 18px;" onclick="toggleDualMode('reader')">📑 模态 B：深度情报阅览室 (截图 4 列卡片)</button>
+      </div>
+    </div>
+
+    <!-- 动态容器 -->
+    <div id="dual-mode-content">
+      <div style="text-align: center; padding: 30px; border: 1px dashed rgba(99, 102, 241, 0.3); border-radius: 12px; background: rgba(20, 26, 45, 0.5);">
+        <h3 style="color: #c7d2fe; margin-bottom: 10px;">已处于【模态 B：深度情报阅览室】</h3>
+        <p style="color: #94a3b8; font-size: 13px; max-width: 500px; margin: 0 auto;">
+          此时页面会自动折叠机场与派单大卡片，以全屏 4 列高颜值卡片流呈现。<br>
+          点击上方按钮可随时切回【模态 A：完整监控大盘】。
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function switchLayout(layoutId) {
+      document.querySelectorAll('.layout-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.prototype-switch-bar .switch-btn').forEach(btn => btn.classList.remove('active'));
+      
+      const target = document.getElementById(layoutId);
+      if (target) target.classList.add('active');
+
+      const buttons = document.querySelectorAll('.prototype-switch-bar .switch-btn');
+      if (layoutId === 'layout-1') buttons[0].classList.add('active');
+      if (layoutId === 'layout-2') buttons[1].classList.add('active');
+      if (layoutId === 'layout-3') buttons[2].classList.add('active');
+      if (layoutId === 'layout-4') buttons[3].classList.add('active');
+    }
+
+    function toggleDualMode(mode) {
+      const bentoBtn = document.getElementById('mode-bento-btn');
+      const readerBtn = document.getElementById('mode-reader-btn');
+      const box = document.getElementById('dual-mode-content');
+      if (mode === 'bento') {
+        bentoBtn.classList.add('active');
+        readerBtn.classList.remove('active');
+        box.innerHTML = `
+          <div style="text-align: center; padding: 30px; border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 12px; background: rgba(16, 23, 40, 0.5);">
+            <h3 style="color: #38bdf8; margin-bottom: 10px;">已切回【模态 A：完整监控大盘 (Bento Grid)】</h3>
+            <p style="color: #94a3b8; font-size: 13px;">恢复显示完整的双机场卡片、Steam 工坊走势、微信派单中心与宏观综述。</p>
+          </div>
+        `;
+      } else {
+        readerBtn.classList.add('active');
+        bentoBtn.classList.remove('active');
+        box.innerHTML = `
+          <div style="text-align: center; padding: 30px; border: 1px dashed rgba(99, 102, 241, 0.4); border-radius: 12px; background: rgba(19, 26, 45, 0.5);">
+            <h3 style="color: #c7d2fe; margin-bottom: 10px;">已处于【模态 B：深度情报阅览室】</h3>
+            <p style="color: #94a3b8; font-size: 13px;">全屏展开 4 列卡片阵列与左侧大纲，享受纯粹的阅读体验。</p>
+          </div>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>
